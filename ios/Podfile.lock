@@ -17,6 +17,7 @@ PODS:
     - RecaptchaInterop (~> 101.0)
   - device_info_plus (0.0.1):
     - Flutter
+  - FBAudienceNetwork (6.16.0)
   - Firebase/Analytics (11.15.0):
     - Firebase/Core
   - Firebase/Core (11.15.0):
@@ -110,6 +111,9 @@ PODS:
   - geolocator_apple (1.2.0):
     - Flutter
     - FlutterMacOS
+  - gma_mediation_meta (1.1.0):
+    - Flutter
+    - GoogleMobileAdsMediationFacebook (~> 6.16.0.0)
   - Google-Mobile-Ads-SDK (11.13.0):
     - GoogleUserMessagingPlatform (>= 1.1)
   - google_mlkit_commons (0.11.0):
@@ -170,6 +174,9 @@ PODS:
   - GoogleMLKit/Translate (7.0.0):
     - GoogleMLKit/MLKitCore
     - MLKitTranslate (~> 6.0.0)
+  - GoogleMobileAdsMediationFacebook (6.16.0.0):
+    - FBAudienceNetwork (= 6.16.0)
+    - Google-Mobile-Ads-SDK (~> 11.0)
   - GoogleSignIn (8.0.0):
     - AppAuth (< 2.0, >= 1.7.3)
     - AppCheckCore (~> 11.0)
@@ -318,6 +325,7 @@ DEPENDENCIES:
   - flutter_native_splash (from `.symlinks/plugins/flutter_native_splash/ios`)
   - geocoding_ios (from `.symlinks/plugins/geocoding_ios/ios`)
   - geolocator_apple (from `.symlinks/plugins/geolocator_apple/darwin`)
+  - gma_mediation_meta (from `.symlinks/plugins/gma_mediation_meta/ios`)
   - google_mlkit_commons (from `.symlinks/plugins/google_mlkit_commons/ios`)
   - google_mlkit_language_id (from `.symlinks/plugins/google_mlkit_language_id/ios`)
   - google_mlkit_translation (from `.symlinks/plugins/google_mlkit_translation/ios`)
@@ -345,6 +353,7 @@ SPEC REPOS:
   trunk:
     - AppAuth
     - AppCheckCore
+    - FBAudienceNetwork
     - Firebase
     - FirebaseAnalytics
     - FirebaseCore
@@ -364,6 +373,7 @@ SPEC REPOS:
     - GoogleAppMeasurement
     - GoogleDataTransport
     - GoogleMLKit
+    - GoogleMobileAdsMediationFacebook
     - GoogleSignIn
     - GoogleToolboxForMac
     - GoogleUserMessagingPlatform
@@ -414,6 +424,8 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/geocoding_ios/ios"
   geolocator_apple:
     :path: ".symlinks/plugins/geolocator_apple/darwin"
+  gma_mediation_meta:
+    :path: ".symlinks/plugins/gma_mediation_meta/ios"
   google_mlkit_commons:
     :path: ".symlinks/plugins/google_mlkit_commons/ios"
   google_mlkit_language_id:
@@ -470,6 +482,7 @@ SPEC CHECKSUMS:
   AppAuth: 58e37c546bb9bf2073c1392ccba8cef35ff283cb
   AppCheckCore: be8fce5469f68d7f6a29aa94b25f097409ff7fdc
   device_info_plus: 71ffc6ab7634ade6267c7a93088ed7e4f74e5896
+  FBAudienceNetwork: d1670939884e3a2e0ad98dca98d7e0c841417228
   Firebase: d99ac19b909cd2c548339c2241ecd0d1599ab02e
   firebase_analytics: 0e25ca1d4001ccedd40b4e5b74c0ec34e18f6425
   firebase_core: 995454a784ff288be5689b796deb9e9fa3601818
@@ -493,6 +506,7 @@ SPEC CHECKSUMS:
   flutter_native_splash: c32d145d68aeda5502d5f543ee38c192065986cf
   geocoding_ios: 33776c9ebb98d037b5e025bb0e7537f6dd19646e
   geolocator_apple: ab36aa0e8b7d7a2d7639b3b4e48308394e8cef5e
+  gma_mediation_meta: 54e627e72c72310eced40e7b03c98d1365efe22b
   Google-Mobile-Ads-SDK: 14f57f2dc33532a24db288897e26494640810407
   google_mlkit_commons: 2abe6a70e1824e431d16a51085cb475b672c8aab
   google_mlkit_language_id: cbee6db1778d8e28a1eceb32548e8cad4e1bcef7
@@ -503,6 +517,7 @@ SPEC CHECKSUMS:
   GoogleAppMeasurement: 700dce7541804bec33db590a5c496b663fbe2539
   GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
   GoogleMLKit: eff9e23ec1d90ea4157a1ee2e32a4f610c5b3318
+  GoogleMobileAdsMediationFacebook: 234b9cecc2f9c751567a71d035974c00e6803777
   GoogleSignIn: e6b83a7093495f8ba4b7547460485f1e308c8df5
   GoogleToolboxForMac: d1a2cbf009c453f4d6ded37c105e2f67a32206d8
   GoogleUserMessagingPlatform: befe603da6501006420c206222acd449bba45a9c
