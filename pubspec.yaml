@@ -94,6 +94,7 @@ dev_dependencies:
   json_serializable: 6.15.2
   riverpod_generator: 4.0.9
   riverpod_lint: 3.1.9
+  shared_preferences_platform_interface: 2.4.1
   slang_build_runner: 4.19.0
   yumemi_lints: ^4.5.1
 

@@ -1,4 +1,5 @@
 .PHONY: setup gen ci i18n_check
+.DEFAULT_GOAL := ci
 
 i18n_check:
 	./scripts/check_i18n.sh

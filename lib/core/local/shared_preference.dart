@@ -210,33 +210,30 @@ class Preference {
     await setString(PreferenceKey.postDraft, PostDraftList(drafts).encode());
   }
 
+  /// ストレージ自体の取得や移行の保存に失敗した場合は例外を投げる。
+  /// 空リストを返すと、その後の保存で保存済みの一覧を上書きしてしまうため。
   Future<List<WantToGoItem>> getWantToGoList() async {
-    try {
-      final pref = await _prefs;
-      final key = _getKey(PreferenceKey.wantToGoList);
-      final value = pref.get(key);
+    final pref = await _prefs;
+    final key = _getKey(PreferenceKey.wantToGoList);
+    final value = pref.get(key);
 
-      // 新形式（JSON 文字列）
-      if (value is String && value.isNotEmpty) {
-        return WantToGoStore.fromJsonString(value).items;
-      }
-
-      // 旧形式（店名の StringList）からの移行
-      if (value is List) {
-        final migrated = value
-            .map((e) => e.toString().trim())
-            .where((e) => e.isNotEmpty)
-            .map(WantToGoItem.fromLegacyName)
-            .toList();
-        await saveWantToGoList(migrated);
-        return migrated;
-      }
-
-      return [];
-    } on Object {
-      // 型不一致などで読めない場合は空として扱う
-      return [];
+    // 新形式（JSON 文字列）。壊れた JSON は fromJsonString が空として扱う
+    if (value is String && value.isNotEmpty) {
+      return WantToGoStore.fromJsonString(value).items;
     }
+
+    // 旧形式（店名の StringList）からの移行
+    if (value is List) {
+      final migrated = value
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .map(WantToGoItem.fromLegacyName)
+          .toList();
+      await saveWantToGoList(migrated);
+      return migrated;
+    }
+
+    return [];
   }
 
   Future<void> saveWantToGoList(List<WantToGoItem> items) => setString(
