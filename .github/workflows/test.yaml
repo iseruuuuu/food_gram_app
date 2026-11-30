@@ -42,14 +42,21 @@ jobs:
             exit 1
           fi
 
+          decode_secret() {
+            if ! printf '%s' "$2" | tr -d ' \t\r\n' | base64 --decode > "$3"; then
+              echo "Error: $1 is not valid base64"
+              exit 1
+            fi
+          }
+
           # 環境ファイルの作成（Base64デコードして直接使用）
-          echo $APP_ENV | base64 --decode > .env
-          echo $DEV_ENV | base64 --decode > .env.dev
-          echo $PROD_ENV | base64 --decode > .env.prod
+          decode_secret APP_ENV "$APP_ENV" .env
+          decode_secret DEV_ENV "$DEV_ENV" .env.dev
+          decode_secret PROD_ENV "$PROD_ENV" .env.prod
           
           # Android設定ファイルの作成（JSON形式から）
           if [ -n "$ANDROID_CONFIG" ]; then
-            echo $ANDROID_CONFIG | base64 --decode > android_config.json
+            decode_secret ANDROID_CONFIG "$ANDROID_CONFIG" android_config.json
             GOOGLE_MAPS_API_KEY=$(jq -r '.googleMapsApiKey' android_config.json)
             KEYSTORE_PASSWORD=$(jq -r '.keystorePassword' android_config.json)
             KEY_PASSWORD=$(jq -r '.keyPassword' android_config.json)
@@ -77,7 +84,10 @@ jobs:
         run: |
           # Firebase設定ファイルの作成（JSON形式から）
           if [ -n "$FIREBASE_CONFIG" ]; then
-            echo $FIREBASE_CONFIG | base64 --decode > firebase_config.json
+            if ! printf '%s' "$FIREBASE_CONFIG" | tr -d ' \t\r\n' | base64 --decode > firebase_config.json; then
+              echo "Error: FIREBASE_CONFIG is not valid base64"
+              exit 1
+            fi
             
             FIREBASE_ANDROID_API_KEY=$(jq -r '.android.apiKey' firebase_config.json)
             FIREBASE_ANDROID_APP_ID=$(jq -r '.android.appId' firebase_config.json)

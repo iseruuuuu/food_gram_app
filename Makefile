@@ -1,6 +1,11 @@
-.PHONY: setup gen ci
+.PHONY: setup gen ci i18n_check
+.DEFAULT_GOAL := ci
+
+i18n_check:
+	./scripts/check_i18n.sh
 
 ci:
+	./scripts/check_i18n.sh
 	fvm flutter pub get --enforce-lockfile
 	fvm dart run slang
 	fvm dart run build_runner build
