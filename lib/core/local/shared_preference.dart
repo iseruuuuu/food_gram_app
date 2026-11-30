@@ -41,11 +41,9 @@ class Preference {
     return _instance ??= Preference._();
   }
 
-  Preference._() {
-    _prefs = SharedPreferences.getInstance();
-  }
+  Preference._();
   static Preference? _instance;
-  late final Future<SharedPreferences> _prefs;
+  Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
   final Map<String, Future<void>> _stringListWriteChains = {};
 
