@@ -4,6 +4,8 @@ import 'package:food_gram_app/core/analytics/analytics_event.dart';
 import 'package:food_gram_app/core/analytics/firebase_analytics_service.dart';
 import 'package:food_gram_app/core/api/restaurant/repository/google_restaurant_repository.dart';
 import 'package:food_gram_app/core/api/restaurant/repository/kakao_restaurant_repository.dart';
+import 'package:food_gram_app/core/api/restaurant/services/google_restaurant_service.dart';
+import 'package:food_gram_app/core/api/restaurant/services/kakao_restaurant_service.dart';
 import 'package:food_gram_app/core/local/providers/restaurant_search_history_notifier.dart';
 import 'package:food_gram_app/core/model/restaurant.dart';
 import 'package:food_gram_app/core/theme/style/restaurant_style.dart';
@@ -39,10 +41,11 @@ class RestaurantScreen extends HookConsumerWidget {
     final history =
         ref.watch(restaurantSearchHistoryProvider).value ??
             const <Restaurant>[];
-    final restaurant =
-        ref.watch(googleRestaurantRepositoryProvider(keyword.value));
-    final kakaoRestaurant =
-        ref.watch(kakaoRestaurantRepositoryProvider(keyword.value));
+    // 未選択側の API まで叩かないよう、選択中のプロバイダだけを watch する
+    final searchProvider = isKakao.value
+        ? kakaoRestaurantRepositoryProvider(keyword.value)
+        : googleRestaurantRepositoryProvider(keyword.value);
+    final restaurant = ref.watch(searchProvider);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).brightness == Brightness.light
@@ -97,7 +100,7 @@ class RestaurantScreen extends HookConsumerWidget {
                 ),
                 const Gap(24),
                 AppSearchTextField(
-                  onSubmitted: (value) => keyword.value = value,
+                  onSubmitted: (value) => keyword.value = value.trim(),
                 ),
                 const Gap(16),
                 GestureDetector(
@@ -155,17 +158,22 @@ class RestaurantScreen extends HookConsumerWidget {
                   child: keyword.value.isEmpty
                       ? _buildSearchEmptyState(context, ref, t, history)
                       : AsyncValueSwitcher(
-                          asyncValue:
-                              isKakao.value ? kakaoRestaurant : restaurant,
+                          asyncValue: restaurant,
                           onLoading: const AppListSkeleton(),
                           errorType: TabLoadingType.map,
                           onErrorTap: () {
-                            ref.invalidate(
-                              googleRestaurantRepositoryProvider(keyword.value),
-                            );
-                            ref.invalidate(
-                              kakaoRestaurantRepositoryProvider(keyword.value),
-                            );
+                            // keepAlive の Service がエラーを保持したままだと再試行しても同じ結果になる
+                            ref
+                              ..invalidate(
+                                isKakao.value
+                                    ? kakaoRestaurantServicesProvider(
+                                        keyword.value,
+                                      )
+                                    : googleRestaurantServicesProvider(
+                                        keyword.value,
+                                      ),
+                              )
+                              ..invalidate(searchProvider);
                           },
                           onData: (value) {
                             return value.isNotEmpty
