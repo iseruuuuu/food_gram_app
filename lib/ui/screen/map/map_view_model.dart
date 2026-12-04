@@ -129,6 +129,24 @@ class MapViewModel extends _$MapViewModel {
     });
   }
 
+  /// ネイティブの当たり判定は iOS がタップ1点、Android が ±10px と狭い。
+  /// ピン判定から漏れたタップでも、近くにピンがあればピンのタップとして扱う。
+  void handleMapClick(LatLng latLng) {
+    if (_heatmapLayerAdded) {
+      return;
+    }
+    if (_nearestPost(latLng, radiusPx: _missedTapRadiusPx) == null) {
+      return;
+    }
+    unawaited(_handlePinTap(latLng));
+  }
+
+  /// ピン判定から漏れたタップを拾う半径（論理px）
+  static const _missedTapRadiusPx = 28.0;
+
+  /// ピン判定に当たったタップを投稿座標へ寄せる半径（論理px）
+  static const _hitTapSnapRadiusPx = 112.0;
+
   Future<void> _handlePinTap(LatLng latLng) async {
     if (_isHandlingPinTap) {
       return;
@@ -138,7 +156,7 @@ class MapViewModel extends _$MapViewModel {
     try {
       // タップ座標はピン画像の端になり、投稿座標と1m以上ずれる。
       // 画面上で一番近いピンの座標で店舗を開く。
-      final snapped = _postUnderTap(latLng);
+      final snapped = _nearestPost(latLng, radiusPx: _hitTapSnapRadiusPx);
       final targetLat = snapped?.lat ?? latLng.latitude;
       final targetLng = snapped?.lng ?? latLng.longitude;
       final result =
@@ -156,12 +174,15 @@ class MapViewModel extends _$MapViewModel {
           handler(posts);
         }
       }
-      // ズームは変えず、ピンが下部カードに隠れない位置へ平行移動する
-      await animateToLatLng(
-        lat: targetLat,
-        lng: targetLng,
-        keepZoom: true,
-        focusAboveSheet: true,
+      // ズームは変えず、ピンが下部カードに隠れない位置へ平行移動する。
+      // アニメーション中も次のピンをタップできるよう、完了は待たない。
+      unawaited(
+        animateToLatLng(
+          lat: targetLat,
+          lng: targetLng,
+          keepZoom: true,
+          focusAboveSheet: true,
+        ),
       );
       state = state.copyWith(hasError: false);
     } finally {
@@ -170,19 +191,19 @@ class MapViewModel extends _$MapViewModel {
     }
   }
 
-  /// タップ地点から、ピン画像の範囲内で一番近い投稿
-  Posts? _postUnderTap(LatLng tap) {
+  /// タップ地点から [radiusPx]（論理px）以内で一番近い投稿
+  Posts? _nearestPost(LatLng tap, {required double radiusPx}) {
     final posts = _cachedPosts;
     if (posts == null || posts.isEmpty) {
       return null;
     }
     final zoom = state.mapController?.cameraPosition?.zoom ??
         MapOverlayConstants.initial;
-    final metersPerPixel = 156543.03392 *
+    // MapLibre のズームは 512 論理px タイル基準
+    final metersPerPixel = 78271.51696 *
         math.cos(tap.latitude * math.pi / 180) /
         math.pow(2, zoom);
-    const hitRadiusPx = 56.0;
-    final maxMeters = metersPerPixel * hitRadiusPx;
+    final maxMeters = metersPerPixel * radiusPx;
     Posts? nearest;
     var nearestMeters = maxMeters;
     for (final post in posts) {
