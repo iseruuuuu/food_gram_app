@@ -110,11 +110,10 @@ const googleCompanyNameKeywords = <String>[
   '（株）',
   '(有)',
   '（有）',
-  '本社',
-  '営業所',
-  '事務所',
-  'オフィス',
 ];
+
+/// 「オフィス街食堂」のような店名を残すため、拠点を表す語は名前の末尾にある場合だけ企業とみなす。
+final _companySiteNameSuffix = RegExp(r'(本社|営業所|事務所|オフィス)[)）\]】\s]*$');
 
 /// これらを含む場合は除外リストに該当しても残す（例: 病院内のカフェ）。
 /// `ramen_restaurant` などの `_restaurant` 系は接尾辞で判定する。
@@ -168,7 +167,9 @@ bool isGoogleNonFoodPlace(Map<String, dynamic> json) {
     return true;
   }
   final name = json['name'];
-  if (name is String && googleCompanyNameKeywords.any(name.contains)) {
+  if (name is String &&
+      (googleCompanyNameKeywords.any(name.contains) ||
+          _companySiteNameSuffix.hasMatch(name))) {
     return true;
   }
   return types.any(googleNonFoodPlaceTypes.contains);

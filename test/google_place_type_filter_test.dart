@@ -95,6 +95,29 @@ void main() {
       );
     });
 
+    test('拠点を表す語が名前の末尾にあれば企業として除外する', () {
+      for (final name in ['X Vision (本社）', '渋谷第一オフィス', '東京営業所']) {
+        expect(
+          isGoogleNonFoodPlace({
+            'name': name,
+            'types': ['point_of_interest', 'establishment'],
+          }),
+          isTrue,
+          reason: name,
+        );
+      }
+    });
+
+    test('拠点を表す語が名前の途中にある店は残す', () {
+      expect(
+        isGoogleNonFoodPlace({
+          'name': 'オフィス街食堂',
+          'types': ['point_of_interest', 'establishment'],
+        }),
+        isFalse,
+      );
+    });
+
     test('企業名を含んでも飲食系の種別があれば残す', () {
       expect(
         isGoogleNonFoodPlace({
