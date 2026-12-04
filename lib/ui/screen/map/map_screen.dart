@@ -186,7 +186,10 @@ class MapScreen extends HookConsumerWidget {
                         }
                       },
                       onStyleLoadedCallback: controller.onStyleLoaded,
-                      onMapClick: (_, _) => primaryFocus?.unfocus(),
+                      onMapClick: (_, latLng) {
+                        primaryFocus?.unfocus();
+                        controller.handleMapClick(latLng);
+                      },
                       onCameraIdle: () {
                         controller.scheduleUpdateAfterCameraIdle();
                         syncCompassVisibility(
