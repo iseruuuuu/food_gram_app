@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:food_gram_app/core/api/restaurant/google_place_type_filter.dart';
 import 'package:food_gram_app/core/api/restaurant/google_places_language.dart';
 import 'package:food_gram_app/core/model/restaurant.dart';
 import 'package:food_gram_app/core/supabase/current_user_provider.dart';
@@ -70,14 +71,18 @@ Future<List<Restaurant>> _search(Ref ref, String keyword) async {
         return <Restaurant>[];
       }
       final restaurants = <Restaurant>[];
+      var excludedCount = 0;
       for (final value in results) {
         if (value is! Map) {
           continue;
         }
+        final json = Map<String, dynamic>.from(value);
+        if (isGoogleNonFoodPlace(json)) {
+          excludedCount++;
+          continue;
+        }
         try {
-          restaurants.add(
-            Restaurant.fromJson(Map<String, dynamic>.from(value)),
-          );
+          restaurants.add(Restaurant.fromJson(json));
         } on Object catch (err, st) {
           logger.w(
             'Skip invalid Google restaurant row',
@@ -86,6 +91,10 @@ Future<List<Restaurant>> _search(Ref ref, String keyword) async {
           );
         }
       }
+      logger.i(
+        'Google Edge OK: count=${restaurants.length}, '
+        'excluded=$excludedCount, query="$keyword"',
+      );
       return restaurants;
     } else {
       logger.w(
