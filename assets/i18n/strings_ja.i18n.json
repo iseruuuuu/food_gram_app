@@ -941,6 +941,7 @@
   },
   "timeline": {
     "recommendTitle": "あなたへのおすすめ",
+    "postPolicyNotice": "明らかに食べ物ではないものやAI画像だと疑われるものはこちらで削除します。",
     "recommendSubtitle": "今日はこれ、いかが？",
     "everyonePosts": "みんなが記録した食体験",
     "seeAll": "すべて見る",

@@ -941,6 +941,7 @@
   },
   "timeline": {
     "recommendTitle": "Recommandé pour vous",
+    "postPolicyNotice": "Les publications qui ne montrent manifestement pas de nourriture ou qui semblent générées par IA seront supprimées.",
     "recommendSubtitle": "Et si on essayait ça aujourd'hui ?",
     "everyonePosts": "Expériences culinaires de tous",
     "seeAll": "Tout voir",
