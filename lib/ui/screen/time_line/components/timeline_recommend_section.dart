@@ -100,6 +100,33 @@ class TimelineRecommendSection extends HookConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(
+                    Icons.info_outline,
+                    size: 13,
+                    color: onSurface.withValues(alpha: 0.5),
+                  ),
+                ),
+                const Gap(4),
+                Expanded(
+                  child: Text(
+                    t.timeline.postPolicyNotice,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.3,
+                      color: onSurface.withValues(alpha: 0.55),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
             child: Row(
               children: [

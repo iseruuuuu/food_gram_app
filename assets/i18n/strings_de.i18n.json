@@ -941,6 +941,7 @@
   },
   "timeline": {
     "recommendTitle": "Empfohlen für dich",
+    "postPolicyNotice": "Beiträge, die eindeutig kein Essen zeigen oder vermutlich KI-generiert sind, werden von uns entfernt.",
     "recommendSubtitle": "Wie wäre es heute damit?",
     "everyonePosts": "Essenserlebnisse von allen",
     "seeAll": "Alle ansehen",

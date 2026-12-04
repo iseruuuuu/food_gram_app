@@ -941,6 +941,7 @@
   },
   "timeline": {
     "recommendTitle": "Recommended for you",
+    "postPolicyNotice": "Posts that are clearly not food or are suspected to be AI-generated will be removed.",
     "recommendSubtitle": "How about this today?",
     "everyonePosts": "Food experiences from everyone",
     "seeAll": "See all",

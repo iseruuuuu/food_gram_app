@@ -941,6 +941,7 @@
   },
   "timeline": {
     "recommendTitle": "회원님을 위한 추천",
+    "postPolicyNotice": "명백히 음식이 아니거나 AI 이미지로 의심되는 게시물은 운영자가 삭제합니다.",
     "recommendSubtitle": "오늘은 이거 어때요?",
     "everyonePosts": "모두가 기록한 식경험",
     "seeAll": "전체 보기",

@@ -941,6 +941,7 @@
   },
   "timeline": {
     "recommendTitle": "Recomendado para ti",
+    "postPolicyNotice": "Eliminaremos las publicaciones que claramente no sean comida o que parezcan generadas por IA.",
     "recommendSubtitle": "¿Qué tal esto hoy?",
     "everyonePosts": "Experiencias gastronómicas de todos",
     "seeAll": "Ver todo",

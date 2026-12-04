@@ -941,6 +941,7 @@
   },
   "timeline": {
     "recommendTitle": "為你推薦",
+    "postPolicyNotice": "明顯不是食物或疑似 AI 生成的圖片將由我們刪除。",
     "recommendSubtitle": "今天來點這個？",
     "everyonePosts": "大家記錄的美食體驗",
     "seeAll": "查看全部",
