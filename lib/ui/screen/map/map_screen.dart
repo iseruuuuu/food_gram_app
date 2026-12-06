@@ -97,6 +97,12 @@ class MapScreen extends HookConsumerWidget {
       isEarthStyle.value = false;
       controller.handleStyleChange();
     });
+    ref.listen(mapRepositoryProvider, (_, next) {
+      // エラー表示に切り替わると MapLibreMap が外れ、コントローラーは破棄される
+      if (next.hasError && next.value == null) {
+        controller.detachMapController();
+      }
+    });
     ref.listen(filteredMapPostsProvider, (previous, next) {
       if (!next.hasValue || previous?.value == next.value) {
         return;

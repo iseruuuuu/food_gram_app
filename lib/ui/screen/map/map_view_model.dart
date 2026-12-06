@@ -108,6 +108,17 @@ class MapViewModel extends _$MapViewModel {
     }
   }
 
+  /// エラー表示で地図ウィジェットが外れたとき、破棄済みのコントローラーを触らないよう手放す
+  void detachMapController() {
+    if (state.mapController == null) {
+      return;
+    }
+    _cameraIdleDebounceTimer?.cancel();
+    _cameraIdleDebounceTimer = null;
+    _resetForNewController();
+    state = state.copyWith(mapController: null, isLoading: false);
+  }
+
   /// エラー後の再試行などで地図が作り直されたとき、前の地図に紐づく状態を捨てる。
   /// 新しい地図はスタイル未読込・リスナー未登録・画像未登録から始まる。
   void _resetForNewController() {
