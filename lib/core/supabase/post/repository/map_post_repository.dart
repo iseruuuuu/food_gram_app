@@ -7,8 +7,10 @@ import 'package:food_gram_app/core/model/posts.dart';
 import 'package:food_gram_app/core/model/result.dart';
 import 'package:food_gram_app/core/model/users.dart';
 import 'package:food_gram_app/core/supabase/current_user_provider.dart';
+import 'package:food_gram_app/core/supabase/post/post_visibility.dart';
 import 'package:food_gram_app/core/supabase/post/providers/block_list_provider.dart';
 import 'package:food_gram_app/core/supabase/post/services/map_post_service.dart';
+import 'package:food_gram_app/core/supabase/user/providers/friend_user_ids_provider.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' show LatLng;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -60,7 +62,7 @@ class MapRepository extends _$MapRepository {
       final cached = await MapPostsDiskCache.read(viewerId);
       if (cached != null && ref.mounted) {
         unawaited(_refreshInBackground(viewerId));
-        return _withoutBlocked(cached);
+        return _visibleNow(cached, viewerId: viewerId);
       }
     }
     return _fetch(viewerId);
@@ -86,13 +88,43 @@ class MapRepository extends _$MapRepository {
     }
   }
 
-  Future<List<Posts>> _withoutBlocked(List<Posts> posts) async {
-    final blocked = await ref.read(blockListProvider.future);
-    if (blocked.isEmpty) {
-      return posts;
-    }
+  /// 保存時からフレンドやブロックが変わっていても、今の関係で見えない投稿を出さない
+  static const _friendIdsWait = Duration(milliseconds: 500);
+
+  Future<List<Posts>> _visibleNow(
+    List<Posts> posts, {
+    required String viewerId,
+  }) async {
+    final (blocked, friendIds) = await (
+      ref.read(blockListProvider.future),
+      _friendIdsOrEmpty(),
+    ).wait;
     final blockedSet = blocked.toSet();
-    return posts.where((p) => !blockedSet.contains(p.userId)).toList();
+    final friendSet = friendIds.toSet();
+    return posts
+        .where(
+          (p) =>
+              !blockedSet.contains(p.userId) &&
+              isPostVisibleToViewer(
+                isPrivate: p.isAnonymous,
+                authorId: p.userId,
+                viewerId: viewerId,
+                friendUserIds: friendSet,
+              ),
+        )
+        .toList();
+  }
+
+  /// 回線が悪いと待たされるので、間に合わなければフレンドなしとして
+  /// 他人の非公開投稿を隠す。最新の取得で正しく出し直す
+  Future<List<String>> _friendIdsOrEmpty() async {
+    try {
+      return await ref
+          .read(friendUserIdsProvider.future)
+          .timeout(_friendIdsWait);
+    } on Object catch (_) {
+      return const [];
+    }
   }
 }
 

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:food_gram_app/core/model/posts.dart';
+import 'package:food_gram_app/core/utils/atomic_file_write.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// マップ用の全投稿を端末に残し、次回起動時に通信を待たずピンを出す。
@@ -43,8 +44,8 @@ class MapPostsDiskCache {
   ) async {
     try {
       final file = await _file(viewerId);
-      final raw = await Isolate.run(() => jsonEncode(rows));
-      await file.writeAsString(raw, flush: true);
+      final bytes = await Isolate.run(() => utf8.encode(jsonEncode(rows)));
+      await writeFileAtomically(file, bytes);
     } on Object catch (_) {}
   }
 }

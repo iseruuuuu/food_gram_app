@@ -91,6 +91,10 @@ class MapViewModel extends _$MapViewModel {
   }) async {
     _cameraIdleDebounceTimer?.cancel();
     _cameraIdleDebounceTimer = null;
+    final previous = state.mapController;
+    if (previous != null && !identical(previous, controller)) {
+      _resetForNewController();
+    }
     state = state.copyWith(
       mapController: controller,
       cameraCenterLatLng: initialCenter ?? state.cameraCenterLatLng,
@@ -102,6 +106,22 @@ class MapViewModel extends _$MapViewModel {
       _styleLoadPending = false;
       await _mutateMap(_handleStyleLoaded);
     }
+  }
+
+  /// エラー後の再試行などで地図が作り直されたとき、前の地図に紐づく状態を捨てる。
+  /// 新しい地図はスタイル未読込・リスナー未登録・画像未登録から始まる。
+  void _resetForNewController() {
+    _styleEpoch++;
+    _styleReady = false;
+    _styleLoadPending = false;
+    _tapHandlerRegistered = false;
+    _pinLoader.clearRegisteredKeys();
+    _heatmapLayerAdded = false;
+    _dotsLayerReady = false;
+    _symbolLayerReady = false;
+    _isDotMode = null;
+    _lastPinIconZoom = null;
+    _searchResultPinLatLng = null;
   }
 
   void _registerTapHandlers(MapLibreMapController controller) {

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:food_gram_app/core/model/posts.dart';
 import 'package:food_gram_app/core/theme/app_theme.dart';
+import 'package:food_gram_app/core/utils/atomic_file_write.dart';
 import 'package:food_gram_app/ui/component/app_pin_widget.dart';
 import 'package:food_gram_app/ui/screen/map/components/map_pin_data.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -94,7 +95,9 @@ class MapPinImageLoader {
     final data = bytes.buffer.asUint8List();
     _cache[cacheKey] = data;
     if (file != null) {
-      unawaited(file.writeAsBytes(data).then<void>((_) {}, onError: (_) {}));
+      unawaited(
+        writeFileAtomically(file, data).then<void>((_) {}, onError: (_) {}),
+      );
     }
     return data;
   }
