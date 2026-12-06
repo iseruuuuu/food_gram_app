@@ -24,7 +24,6 @@ import 'package:food_gram_app/ui/component/app_text_field.dart';
 import 'package:food_gram_app/ui/component/common/app_tab_error.dart';
 import 'package:food_gram_app/ui/component/dialog/app_paywall_success_dialog.dart';
 import 'package:food_gram_app/ui/component/loading/app_overlay_loading.dart';
-import 'package:food_gram_app/ui/component/loading/app_tab_loading.dart';
 import 'package:food_gram_app/ui/component/modal_sheet/map_restaurant_detail_sheet.dart';
 import 'package:food_gram_app/ui/component/modal_sheet/map_restaurant_overview_modal_sheet.dart';
 import 'package:food_gram_app/ui/screen/map/components/map_category_chip_bar.dart';
@@ -59,7 +58,6 @@ class MapScreen extends HookConsumerWidget {
         loc != null && (loc.latitude != 0 || loc.longitude != 0);
     final postsFailed = mapService.hasError && mapService.value == null;
     final dataReady = mapService.hasValue;
-    final showMapLoading = !postsFailed && !dataReady;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final fabBg = isDark ? Colors.black : Colors.white;
     const fabFg = AppTheme.primaryOrange;
@@ -116,8 +114,6 @@ class MapScreen extends HookConsumerWidget {
                   ..invalidate(mapRepositoryProvider);
               },
             )
-          else if (showMapLoading)
-            const AppTabLoading.map()
           else
             LayoutBuilder(
               builder: (context, constraints) {
@@ -291,6 +287,21 @@ class MapScreen extends HookConsumerWidget {
                         ],
                       ),
                     ),
+                    if (!dataReady)
+                      const Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: IgnorePointer(
+                          child: SafeArea(
+                            child: LinearProgressIndicator(
+                              minHeight: 2,
+                              color: AppTheme.primaryOrange,
+                              backgroundColor: Colors.transparent,
+                            ),
+                          ),
+                        ),
+                      ),
                     const MapRestaurantDetailSheet(),
                     Positioned(
                       top: _calculateTopPosition(context),

@@ -1,8 +1,13 @@
+import 'dart:async';
+
+import 'package:food_gram_app/core/cache/map_posts_disk_cache.dart';
 import 'package:food_gram_app/core/home_widget/calendar_home_widget_sync.dart';
 import 'package:food_gram_app/core/model/model.dart';
 import 'package:food_gram_app/core/model/posts.dart';
 import 'package:food_gram_app/core/model/result.dart';
 import 'package:food_gram_app/core/model/users.dart';
+import 'package:food_gram_app/core/supabase/current_user_provider.dart';
+import 'package:food_gram_app/core/supabase/post/providers/block_list_provider.dart';
 import 'package:food_gram_app/core/supabase/post/services/map_post_service.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' show LatLng;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -39,14 +44,56 @@ class MapPostRepository extends _$MapPostRepository {
   }
 }
 
+/// 端末保存の投稿を使ったユーザー。起動ごとに1回だけ使う
+final _diskCacheUsedViewers = <String>{};
+
 /// マップ表示のレストランの投稿を全部取得するProvider
 @Riverpod(keepAlive: true)
-Future<List<Posts>> mapRepository(Ref ref) async {
-  // 取得中にサービスが dispose されないよう依存を張る
-  ref.watch(mapPostServiceProvider);
-  final response =
-      await ref.read(mapPostServiceProvider.notifier).getMapPosts();
-  return response.map(Posts.fromJson).toList();
+class MapRepository extends _$MapRepository {
+  @override
+  Future<List<Posts>> build() async {
+    // 取得中にサービスが dispose されないよう依存を張る
+    ref.watch(mapPostServiceProvider);
+    final viewerId = ref.read(currentUserProvider);
+    // 投稿後・ブロック変更後の invalidate では古い保存分を見せない
+    if (viewerId != null && _diskCacheUsedViewers.add(viewerId)) {
+      final cached = await MapPostsDiskCache.read(viewerId);
+      if (cached != null && ref.mounted) {
+        unawaited(_refreshInBackground(viewerId));
+        return _withoutBlocked(cached);
+      }
+    }
+    return _fetch(viewerId);
+  }
+
+  Future<List<Posts>> _fetch(String? viewerId) async {
+    final response =
+        await ref.read(mapPostServiceProvider.notifier).getMapPosts();
+    if (viewerId != null) {
+      unawaited(MapPostsDiskCache.write(viewerId, response));
+    }
+    return response.map(Posts.fromJson).toList();
+  }
+
+  Future<void> _refreshInBackground(String viewerId) async {
+    try {
+      final fresh = await _fetch(viewerId);
+      if (ref.mounted) {
+        state = AsyncData(fresh);
+      }
+    } on Object catch (_) {
+      // 保存分を出したままにする。次回の invalidate で取り直す
+    }
+  }
+
+  Future<List<Posts>> _withoutBlocked(List<Posts> posts) async {
+    final blocked = await ref.read(blockListProvider.future);
+    if (blocked.isEmpty) {
+      return posts;
+    }
+    final blockedSet = blocked.toSet();
+    return posts.where((p) => !blockedSet.contains(p.userId)).toList();
+  }
 }
 
 /// 近くの店舗一覧用の全候補投稿を取得するProvider。
