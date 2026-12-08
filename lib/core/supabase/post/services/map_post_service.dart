@@ -78,8 +78,10 @@ class MapPostService extends _$MapPostService {
   /// マップ表示用：全投稿（ブロックと見えない非公開を除外）を取得
   Future<List<Map<String, dynamic>>> getMapPosts() async {
     final viewerId = ref.read(currentUserProvider);
-    final friendIds = await ref.read(friendUserIdsProvider.future);
-    final currentBlockList = await ref.read(blockListProvider.future);
+    final (friendIds, currentBlockList) = await (
+      ref.read(friendUserIdsProvider.future),
+      ref.read(blockListProvider.future),
+    ).wait;
     return _cacheManager.get<List<Map<String, dynamic>>>(
       key: 'map_posts_${viewerId}_${friendIdsCacheToken(friendIds)}_'
           '${blockListCacheToken(currentBlockList)}',

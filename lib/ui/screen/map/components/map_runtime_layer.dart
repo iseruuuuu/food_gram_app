@@ -75,6 +75,22 @@ class MapRuntimeLayer {
     } on Object catch (_) {}
   }
 
+  /// 画像を後から addImage しても、既に配置済みのシンボルはズームするまで描き直されない。
+  /// 同じデータを入れ直して配置をやり直させる。
+  static Future<void> relayoutPosts(
+    MapLibreMapController controller,
+    List<Posts> posts,
+    Map<String, String> imageKeys, {
+    Set<String> ownLatLngKeys = const {},
+  }) async {
+    try {
+      await controller.setGeoJsonSource(
+        MapOverlayConstants.runtimeSourceId,
+        _featureCollection(posts, imageKeys, ownLatLngKeys),
+      );
+    } on Object catch (_) {}
+  }
+
   /// 全地点を1ソースにし、赤点とカテゴリピンの両レイヤーを載せる。
   /// 画像は呼び出し側が先に addImage しておく。
   static Future<MapRuntimeSetupResult> setupPosts(
@@ -123,8 +139,6 @@ class MapRuntimeLayer {
           'coordinates': [post.lng, post.lat],
         },
         'properties': {
-          'lat': post.lat,
-          'lng': post.lng,
           'icon': MapPinData.iconImageFor(post, imageKeys, ownLatLngKeys),
           'own': isOwn,
         },

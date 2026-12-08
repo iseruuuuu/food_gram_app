@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:food_gram_app/core/config/constants/map_overlay_constants.dart';
 import 'package:food_gram_app/core/model/posts.dart';
@@ -90,6 +91,10 @@ class MapViewModel extends _$MapViewModel {
   }) async {
     _cameraIdleDebounceTimer?.cancel();
     _cameraIdleDebounceTimer = null;
+    final previous = state.mapController;
+    if (previous != null && !identical(previous, controller)) {
+      _resetForNewController();
+    }
     state = state.copyWith(
       mapController: controller,
       cameraCenterLatLng: initialCenter ?? state.cameraCenterLatLng,
@@ -101,6 +106,33 @@ class MapViewModel extends _$MapViewModel {
       _styleLoadPending = false;
       await _mutateMap(_handleStyleLoaded);
     }
+  }
+
+  /// エラー表示で地図ウィジェットが外れたとき、破棄済みのコントローラーを触らないよう手放す
+  void detachMapController() {
+    if (state.mapController == null) {
+      return;
+    }
+    _cameraIdleDebounceTimer?.cancel();
+    _cameraIdleDebounceTimer = null;
+    _resetForNewController();
+    state = state.copyWith(mapController: null, isLoading: false);
+  }
+
+  /// エラー後の再試行などで地図が作り直されたとき、前の地図に紐づく状態を捨てる。
+  /// 新しい地図はスタイル未読込・リスナー未登録・画像未登録から始まる。
+  void _resetForNewController() {
+    _styleEpoch++;
+    _styleReady = false;
+    _styleLoadPending = false;
+    _tapHandlerRegistered = false;
+    _pinLoader.clearRegisteredKeys();
+    _heatmapLayerAdded = false;
+    _dotsLayerReady = false;
+    _symbolLayerReady = false;
+    _isDotMode = null;
+    _lastPinIconZoom = null;
+    _searchResultPinLatLng = null;
   }
 
   void _registerTapHandlers(MapLibreMapController controller) {
@@ -147,32 +179,27 @@ class MapViewModel extends _$MapViewModel {
   /// ピン判定に当たったタップを投稿座標へ寄せる半径（論理px）
   static const _hitTapSnapRadiusPx = 112.0;
 
+  /// 手元に投稿が無いときだけ通信する。回線が悪いと地図操作を塞ぎ続けるので打ち切る
+  static const _pinTapFetchTimeout = Duration(seconds: 8);
+
   Future<void> _handlePinTap(LatLng latLng) async {
     if (_isHandlingPinTap) {
       return;
     }
     _isHandlingPinTap = true;
-    state = state.copyWith(isLoading: true);
     try {
       // タップ座標はピン画像の端になり、投稿座標と1m以上ずれる。
       // 画面上で一番近いピンの座標で店舗を開く。
       final snapped = _nearestPost(latLng, radiusPx: _hitTapSnapRadiusPx);
       final targetLat = snapped?.lat ?? latLng.latitude;
       final targetLng = snapped?.lng ?? latLng.longitude;
-      final result =
-          await ref.read(mapPostRepositoryProvider.notifier).getRestaurantPosts(
-                lat: targetLat,
-                lng: targetLng,
-              );
+      var posts = _postsAt(snapped);
+      if (posts.isEmpty) {
+        posts = await _fetchRestaurantPosts(lat: targetLat, lng: targetLng);
+      }
       final handler = _onPinTapHandler;
-      if (handler != null) {
-        final fetched = result.whenOrNull(success: (posts) => posts);
-        final posts = (fetched != null && fetched.isNotEmpty)
-            ? fetched
-            : _postsAt(snapped);
-        if (posts.isNotEmpty) {
-          handler(posts);
-        }
+      if (handler != null && posts.isNotEmpty) {
+        handler(posts);
       }
       // ズームは変えず、ピンが下部カードに隠れない位置へ平行移動する。
       // アニメーション中も次のピンをタップできるよう、完了は待たない。
@@ -184,10 +211,59 @@ class MapViewModel extends _$MapViewModel {
           focusAboveSheet: true,
         ),
       );
-      state = state.copyWith(hasError: false);
     } finally {
       _isHandlingPinTap = false;
+    }
+  }
+
+  Future<List<Posts>> _fetchRestaurantPosts({
+    required double lat,
+    required double lng,
+  }) async {
+    state = state.copyWith(isLoading: true, hasError: false);
+    try {
+      final result = await _traced(
+        'getRestaurantPosts',
+        () => ref
+            .read(mapPostRepositoryProvider.notifier)
+            .getRestaurantPosts(lat: lat, lng: lng)
+            .timeout(_pinTapFetchTimeout),
+      );
+      final posts = result.whenOrNull(success: (posts) => posts);
+      return posts ?? const [];
+    } on TimeoutException catch (_) {
+      return const [];
+    } finally {
       state = state.copyWith(isLoading: false);
+    }
+  }
+
+  final _openWatch = Stopwatch()..start();
+  var _firstPinsLogged = false;
+
+  /// 地図を開いてからピンを載せ終わるまでの体感時間
+  void _logFirstPins() {
+    if (!kDebugMode || _firstPinsLogged) {
+      return;
+    }
+    _firstPinsLogged = true;
+    debugPrint('[MapPerf] firstPins: ${_openWatch.elapsedMilliseconds}ms');
+  }
+
+  /// この時間を超えた地図処理をデバッグログに出す
+  static const _slowThreshold = Duration(milliseconds: 300);
+
+  Future<T> _traced<T>(String label, Future<T> Function() action) async {
+    if (!kDebugMode) {
+      return action();
+    }
+    final watch = Stopwatch()..start();
+    try {
+      return await action();
+    } finally {
+      if (watch.elapsed >= _slowThreshold) {
+        debugPrint('[MapPerf] $label: ${watch.elapsedMilliseconds}ms');
+      }
     }
   }
 
@@ -248,7 +324,8 @@ class MapViewModel extends _$MapViewModel {
   /// スタイル読込前の GeoJSON 更新と、連続したソース作り直しを重ねない。
   Future<void> _mutateMap(Future<void> Function() action) {
     final epoch = _styleEpoch;
-    final run = _mapMutation.catchError((Object _) {}).then((_) async {
+    final run = _traced('mapMutation(wait+run)', () async {
+      await _mapMutation.catchError((Object _) {});
       if (epoch != _styleEpoch) {
         return;
       }
@@ -295,18 +372,79 @@ class MapViewModel extends _$MapViewModel {
             .where((post) => MapPinData.isOwnLocation(post, ownLatLngKeys))
             .toList(),
       );
-      _cachedImageKeys = await _pinLoader.generatePinImages(
-        state.mapController!,
+      final controller = state.mapController!;
+      final imageKeys = MapPinImageLoader.imageKeysFor(
         imageTypes,
-        unique,
         ownImageTypes: ownImageTypes,
       );
+      _cachedImageKeys = imageKeys;
+      // 画像が端末に揃っていれば、登録してから GeoJSON を1回だけ送る
+      if (await _pinLoader.loadFromDisk(imageKeys.keys)) {
+        if (!_isLiveStyle(epoch)) {
+          return;
+        }
+        await _traced(
+          'registerCachedPinImages(${imageKeys.length})',
+          () => _pinLoader.generatePinImages(
+            controller,
+            imageTypes,
+            unique,
+            ownImageTypes: ownImageTypes,
+          ),
+        );
+        await _traced(
+          'installPins(${unique.length})',
+          () => _installPins(controller, unique, imageKeys),
+        );
+        _logFirstPins();
+        return;
+      }
       if (!_isLiveStyle(epoch)) {
         return;
       }
-      await _installPins(state.mapController!, unique, _cachedImageKeys!);
+      // 赤点は画像不要なので、ピン画像の撮影を待たずに GeoJSON を載せる。
+      await Future.wait([
+        _traced(
+          'generatePinImages(${imageKeys.length})',
+          () => _pinLoader.generatePinImages(
+            controller,
+            imageTypes,
+            unique,
+            ownImageTypes: ownImageTypes,
+          ),
+        ),
+        _traced(
+          'installPins(${unique.length})',
+          () => _installPins(controller, unique, imageKeys),
+        ),
+      ]);
+      if (!_isLiveStyle(epoch)) {
+        return;
+      }
+      await _relayoutPinsAfterImages(controller, unique, imageKeys);
+      _logFirstPins();
     } on PlatformException catch (_) {
       state = state.copyWith(isLoading: false, hasError: true);
+    }
+  }
+
+  /// ピン画像より先に載せたシンボルを、画像が揃ってから描き直す
+  Future<void> _relayoutPinsAfterImages(
+    MapLibreMapController controller,
+    List<Posts> posts,
+    Map<String, String> imageKeys,
+  ) async {
+    if (_symbolLayerReady) {
+      await MapRuntimeLayer.relayoutPosts(
+        controller,
+        posts,
+        imageKeys,
+        ownLatLngKeys: _cachedOwnLatLngKeys,
+      );
+      return;
+    }
+    if (_isDotMode == false) {
+      await _addNormalPinSymbols(controller, posts, imageKeys);
     }
   }
 
@@ -791,7 +929,11 @@ class MapViewModel extends _$MapViewModel {
         await MapRuntimeLayer.setPinsVisible(ctrl, visible: false);
       }
       await ctrl.clearSymbols();
-      if (await MapHeatmapLayer.add(ctrl, _cachedPosts!)) {
+      final added = await _traced(
+        'heatmapAdd',
+        () => MapHeatmapLayer.add(ctrl, _cachedPosts!),
+      );
+      if (added) {
         _heatmapLayerAdded = true;
       }
       await _refreshSearchHighlightOnly();
