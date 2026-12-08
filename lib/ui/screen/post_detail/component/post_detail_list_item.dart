@@ -10,7 +10,7 @@ import 'package:food_gram_app/core/model/tag.dart';
 import 'package:food_gram_app/core/model/users.dart';
 import 'package:food_gram_app/core/supabase/current_user_provider.dart';
 import 'package:food_gram_app/core/supabase/post/post_visibility.dart';
-import 'package:food_gram_app/core/supabase/post/providers/post_stream_provider.dart';
+import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_provider.dart';
 import 'package:food_gram_app/core/supabase/user/providers/friend_user_ids_provider.dart';
 import 'package:food_gram_app/core/supabase/user/providers/post_count_rank_provider.dart';
 import 'package:food_gram_app/core/theme/style/detail_post_style.dart';
@@ -431,7 +431,7 @@ class PostDetailListItem extends HookConsumerWidget {
                             )
                                 .then((value) {
                               if (value != null) {
-                                ref.invalidate(postsStreamProvider);
+                                ref.invalidate(timelinePostsProvider);
                               }
                             });
                           },

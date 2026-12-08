@@ -10,7 +10,7 @@ import 'package:food_gram_app/core/model/restaurant_group.dart';
 import 'package:food_gram_app/core/model/result.dart';
 import 'package:food_gram_app/core/supabase/post/providers/block_list_provider.dart';
 import 'package:food_gram_app/core/supabase/post/providers/map_category_filter_provider.dart';
-import 'package:food_gram_app/core/supabase/post/providers/post_stream_provider.dart';
+import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_provider.dart';
 import 'package:food_gram_app/core/supabase/post/repository/map_post_repository.dart';
 import 'package:food_gram_app/core/supabase/user/repository/user_repository.dart';
 import 'package:food_gram_app/core/theme/app_theme.dart';
@@ -51,7 +51,7 @@ class MapRestaurantDetailSheet extends HookConsumerWidget {
           (selection.name, selection.lat, selection.lng),
         ),
       )
-      ..invalidate(postsStreamProvider)
+      ..invalidate(timelinePostsProvider)
       ..invalidate(blockListProvider);
   }
 

@@ -6,7 +6,7 @@ import 'package:food_gram_app/core/model/posts.dart';
 import 'package:food_gram_app/core/model/result.dart';
 import 'package:food_gram_app/core/supabase/current_user_provider.dart';
 import 'package:food_gram_app/core/supabase/post/providers/block_list_provider.dart';
-import 'package:food_gram_app/core/supabase/post/providers/post_stream_provider.dart';
+import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_provider.dart';
 import 'package:food_gram_app/core/supabase/user/repository/user_repository.dart';
 import 'package:food_gram_app/core/utils/restaurant/restaurant_display_name.dart';
 import 'package:food_gram_app/gen/assets.gen.dart';
@@ -119,7 +119,7 @@ class _RecordMapPostTile extends ConsumerWidget {
                 );
                 if (value != null && context.mounted) {
                   ref
-                    ..invalidate(postsStreamProvider)
+                    ..invalidate(timelinePostsProvider)
                     ..invalidate(blockListProvider);
                 }
               },
