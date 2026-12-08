@@ -86,14 +86,17 @@ class TimeLineScreen extends HookConsumerWidget {
       return () => scrollController.removeListener(loadMoreIfNearEnd);
     }, [scrollController, isFriendsFeed]);
 
-    // カテゴリ絞り込みで画面が埋まらない時も、続きを読みにいく
+    // カテゴリ絞り込みで画面が埋まらない時も、続きを読みにいく。
+    // リクエストが終わるたびに見直さないと、件数が同じままの時に止まってしまう。
     final loadedCount = state.value?.posts.length ?? 0;
+    final isRequesting =
+        state.isLoading || (state.value?.isLoadingMore ?? false);
     useEffect(() {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => loadMoreIfNearEnd(),
       );
       return null;
-    }, [loadedCount, selectedCategoryName, isFriendsFeed]);
+    }, [loadedCount, selectedCategoryName, isFriendsFeed, isRequesting]);
 
     final recommendCache = useMemoized(_RecommendCache.new);
 
@@ -278,10 +281,14 @@ class TimeLineScreen extends HookConsumerWidget {
         ];
       }
       if (data.hasMore) {
+        // 次のフレームで追加読み込みが始まるまでは、何も出さない
+        final isRequesting = state.isLoading || data.isLoadingMore;
         return [
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
-            child: AppTabLoading.food(),
+            child: isRequesting
+                ? const AppTabLoading.food()
+                : const SizedBox.shrink(),
           ),
         ];
       }
