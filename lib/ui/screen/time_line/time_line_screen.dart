@@ -12,6 +12,7 @@ import 'package:food_gram_app/core/supabase/post/providers/post_stream_provider.
 import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_provider.dart';
 import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_state.dart';
 import 'package:food_gram_app/core/supabase/user/providers/friend_user_ids_provider.dart';
+import 'package:food_gram_app/gen/strings.g.dart';
 import 'package:food_gram_app/router/router.dart';
 import 'package:food_gram_app/ui/component/common/app_empty.dart';
 import 'package:food_gram_app/ui/component/common/app_tab_error.dart';
@@ -70,6 +71,9 @@ class TimeLineScreen extends HookConsumerWidget {
 
     void loadMoreIfNearEnd() {
       if (!context.mounted || !scrollController.hasClients) {
+        return;
+      }
+      if (ref.read(timelineProvider).value?.loadMoreFailed ?? false) {
         return;
       }
       if (scrollController.position.extentAfter < _loadMoreExtent) {
@@ -259,7 +263,20 @@ class TimeLineScreen extends HookConsumerWidget {
 
     final visiblePosts = filterBlockedPosts(data.posts, blockList);
     final posts = filterPostsByCategory(visiblePosts, selectedCategoryName);
+    void retryLoadMore() => unawaited(
+      ref
+          .read(timelinePostsProvider(friendsOnly: isFriendsFeed).notifier)
+          .loadMore(),
+    );
     if (posts.isEmpty) {
+      if (data.hasMore && data.loadMoreFailed) {
+        return [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: AppTabError.food(onRetry: retryLoadMore),
+          ),
+        ];
+      }
       if (data.hasMore) {
         return [
           const SliverFillRemaining(
@@ -311,6 +328,19 @@ class TimeLineScreen extends HookConsumerWidget {
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(child: CircularProgressIndicator.adaptive()),
+          ),
+        )
+      else if (data.hasMore && data.loadMoreFailed)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Center(
+              child: TextButton.icon(
+                onPressed: retryLoadMore,
+                icon: const Icon(Icons.sync),
+                label: Text(Translations.of(context).error.reconnectButton),
+              ),
+            ),
           ),
         ),
     ];

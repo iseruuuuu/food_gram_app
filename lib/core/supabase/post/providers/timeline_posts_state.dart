@@ -9,5 +9,8 @@ abstract class TimelinePostsState with _$TimelinePostsState {
     @Default([]) List<Posts> posts,
     @Default(false) bool hasMore,
     @Default(false) bool isLoadingMore,
+
+    /// 直前の追加読み込みが失敗した。再試行されるまで自動では読みにいかない。
+    @Default(false) bool loadMoreFailed,
   }) = _TimelinePostsState;
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:food_gram_app/core/model/posts.dart';
 import 'package:food_gram_app/core/supabase/current_user_provider.dart';
 import 'package:food_gram_app/core/supabase/post/providers/block_list_provider.dart';
@@ -23,20 +24,41 @@ class TimelinePosts extends _$TimelinePosts {
   final _logger = Logger();
   List<String>? _friendIds;
 
+  /// 再構築のたびに進める。rebuild でも notifier は同じインスタンスのままなので、
+  /// await をまたいだ結果が今の一覧に属するかはこの値で判定する。
+  var _generation = 0;
+
+  /// 1ページ目の取得中に届いた INSERT。取得結果と合わせてから一覧にする。
+  List<Posts>? _pendingInserts;
+
   @override
   Future<TimelinePostsState> build({required bool friendsOnly}) async {
+    final generation = ++_generation;
+    _pendingInserts = null;
     final friendIds = friendsOnly
         ? await ref.watch(friendUserIdsProvider.future)
         : null;
+    if (generation != _generation) {
+      return const TimelinePostsState();
+    }
     _friendIds = friendIds;
     if (friendIds != null && friendIds.isEmpty) {
       return const TimelinePostsState();
     }
-    _listenNewPosts(friendIds);
-    final posts = await _fetchPage(friendIds: friendIds);
+    final pending = <Posts>[];
+    _pendingInserts = pending;
+    _listenNewPosts(generation: generation);
+    final List<Posts> page;
+    try {
+      page = await _fetchPage(friendIds: friendIds);
+    } finally {
+      if (generation == _generation) {
+        _pendingInserts = null;
+      }
+    }
     return TimelinePostsState(
-      posts: posts,
-      hasMore: posts.length >= timelinePageSize,
+      posts: _mergeNewestFirst([...pending, ...page]),
+      hasMore: page.length >= timelinePageSize,
     );
   }
 
@@ -50,7 +72,10 @@ class TimelinePosts extends _$TimelinePosts {
         current.posts.isEmpty) {
       return;
     }
-    state = AsyncData(current.copyWith(isLoadingMore: true));
+    final generation = _generation;
+    state = AsyncData(
+      current.copyWith(isLoadingMore: true, loadMoreFailed: false),
+    );
     final oldestId = current.posts
         .map((post) => post.id)
         .reduce((a, b) => a < b ? a : b);
@@ -60,16 +85,12 @@ class TimelinePosts extends _$TimelinePosts {
         beforeId: oldestId,
       );
       final latest = state.value;
-      if (!ref.mounted || state.isLoading || latest == null) {
+      if (generation != _generation || state.isLoading || latest == null) {
         return;
       }
-      final knownIds = latest.posts.map((post) => post.id).toSet();
       state = AsyncData(
         latest.copyWith(
-          posts: [
-            ...latest.posts,
-            ...next.where((post) => !knownIds.contains(post.id)),
-          ],
+          posts: _mergeNewestFirst([...latest.posts, ...next]),
           hasMore: next.length >= timelinePageSize,
           isLoadingMore: false,
         ),
@@ -77,9 +98,12 @@ class TimelinePosts extends _$TimelinePosts {
     } on Object catch (e, s) {
       _logger.e('timeline loadMore failed', error: e, stackTrace: s);
       final latest = state.value;
-      if (ref.mounted && latest != null) {
-        state = AsyncData(latest.copyWith(isLoadingMore: false));
+      if (generation != _generation || state.isLoading || latest == null) {
+        return;
       }
+      state = AsyncData(
+        latest.copyWith(isLoadingMore: false, loadMoreFailed: true),
+      );
     }
   }
 
@@ -109,9 +133,8 @@ class TimelinePosts extends _$TimelinePosts {
     return posts;
   }
 
-  void _listenNewPosts(List<String>? friendIds) {
+  void _listenNewPosts({required int generation}) {
     final supabase = ref.read(supabaseProvider);
-    final viewerId = ref.read(currentUserProvider);
     final channel = supabase
         .channel('timeline_new_posts_${friendsOnly ? 'friends' : 'all'}')
         .onPostgresChanges(
@@ -119,41 +142,58 @@ class TimelinePosts extends _$TimelinePosts {
           schema: 'public',
           table: 'posts',
           callback: (payload) {
-            final authorId = payload.newRecord['user_id'];
-            if (authorId is! String || authorId == viewerId) {
-              return;
+            if (generation == _generation) {
+              handleInsert(payload.newRecord);
             }
-            if (friendIds != null && !friendIds.contains(authorId)) {
-              return;
-            }
-            final blockList = ref.read(blockListProvider).value ?? const [];
-            if (blockList.contains(authorId)) {
-              return;
-            }
-            final current = state.value;
-            if (!ref.mounted || state.isLoading || current == null) {
-              return;
-            }
-            final Posts post;
-            try {
-              post = Posts.fromJson(payload.newRecord);
-            } on Object catch (e, s) {
-              _logger.w(
-                'timeline: skip invalid inserted post',
-                error: e,
-                stackTrace: s,
-              );
-              return;
-            }
-            if (current.posts.any((p) => p.id == post.id)) {
-              return;
-            }
-            state = AsyncData(
-              current.copyWith(posts: [post, ...current.posts]),
-            );
           },
         )
         .subscribe();
     ref.onDispose(() => unawaited(supabase.removeChannel(channel)));
+  }
+
+  /// Realtime で届いた INSERT の行を一覧に反映する。
+  @visibleForTesting
+  void handleInsert(Map<String, dynamic> record) {
+    final authorId = record['user_id'];
+    if (authorId is! String) {
+      return;
+    }
+    final friendIds = _friendIds;
+    if (friendIds != null && !friendIds.contains(authorId)) {
+      return;
+    }
+    final blockList = ref.read(blockListProvider).value ?? const [];
+    if (blockList.contains(authorId)) {
+      return;
+    }
+    final Posts post;
+    try {
+      post = Posts.fromJson(record);
+    } on Object catch (e, s) {
+      _logger.w(
+        'timeline: skip invalid inserted post',
+        error: e,
+        stackTrace: s,
+      );
+      return;
+    }
+    final pending = _pendingInserts;
+    if (pending != null) {
+      pending.add(post);
+      return;
+    }
+    final current = state.value;
+    if (current == null || current.posts.any((p) => p.id == post.id)) {
+      return;
+    }
+    state = AsyncData(current.copyWith(posts: [post, ...current.posts]));
+  }
+
+  static List<Posts> _mergeNewestFirst(Iterable<Posts> posts) {
+    final byId = <int, Posts>{};
+    for (final post in posts) {
+      byId.putIfAbsent(post.id, () => post);
+    }
+    return byId.values.toList()..sort((a, b) => b.id.compareTo(a.id));
   }
 }
