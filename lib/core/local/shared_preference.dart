@@ -8,7 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 enum PreferenceKey {
   blockList,
-  friendList,
   isFinishedTutorial,
   isAccept,
   heartList,
@@ -78,6 +77,19 @@ class Preference {
   Future<void> remove(PreferenceKey key) async {
     final pref = await _prefs;
     await pref.remove(_getKey(key));
+  }
+
+  /// 旧フレンド機能のローカル一覧だけを削除する。
+  ///
+  /// 旧形式の `friendList` と、アカウント別の `friendList_<userId>` が対象。
+  Future<void> removeLegacyFriendLists() async {
+    final pref = await _prefs;
+    final keys = pref.getKeys().where(
+      (key) => key == 'friendList' || key.startsWith('friendList_'),
+    );
+    for (final key in keys) {
+      await pref.remove(key);
+    }
   }
 
   Future<List<String>> getStringListForUser(
