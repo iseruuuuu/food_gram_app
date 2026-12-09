@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -8,7 +9,10 @@ import 'package:food_gram_app/core/model/posts.dart';
 import 'package:food_gram_app/core/model/tag.dart';
 import 'package:food_gram_app/core/supabase/post/providers/block_list_provider.dart';
 import 'package:food_gram_app/core/supabase/post/providers/post_stream_provider.dart';
+import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_provider.dart';
+import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_state.dart';
 import 'package:food_gram_app/core/supabase/user/providers/friend_user_ids_provider.dart';
+import 'package:food_gram_app/gen/strings.g.dart';
 import 'package:food_gram_app/router/router.dart';
 import 'package:food_gram_app/ui/component/common/app_empty.dart';
 import 'package:food_gram_app/ui/component/common/app_tab_error.dart';
@@ -28,6 +32,9 @@ class TimeLineScreen extends HookConsumerWidget {
   static const int _tabIndex = TabIndex.home;
   static const _recommendCount = 4;
 
+  /// 一覧の残りがこの高さを切ったら次のページを読む
+  static const _loadMoreExtent = 800.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedCategoryIndex = useState(0);
@@ -39,9 +46,10 @@ class TimeLineScreen extends HookConsumerWidget {
         : (categoriesData[selectedCategoryIndex.value].isAllCategory
               ? ''
               : categoriesData[selectedCategoryIndex.value].name);
-    final state = ref.watch(postsStreamProvider);
-    final blockList = ref.watch(blockListProvider).value ?? const <String>[];
     final isFriendsFeed = feedMode.value == TimelineFeedMode.friends;
+    final timelineProvider = timelinePostsProvider(friendsOnly: isFriendsFeed);
+    final state = ref.watch(timelineProvider);
+    final blockList = ref.watch(blockListProvider).value ?? const <String>[];
     final friendIdsAsync = isFriendsFeed
         ? ref.watch(friendUserIdsProvider)
         : null;
@@ -54,12 +62,43 @@ class TimeLineScreen extends HookConsumerWidget {
 
     void refreshProviders() {
       ref
-        ..invalidate(postsStreamProvider)
+        ..invalidate(timelineProvider)
         ..invalidate(blockListProvider);
       if (isFriendsFeed) {
         ref.invalidate(friendUserIdsProvider);
       }
     }
+
+    void loadMoreIfNearEnd() {
+      if (!context.mounted || !scrollController.hasClients) {
+        return;
+      }
+      if (ref.read(timelineProvider).value?.loadMoreFailed ?? false) {
+        return;
+      }
+      if (scrollController.position.extentAfter < _loadMoreExtent) {
+        unawaited(ref.read(timelineProvider.notifier).loadMore());
+      }
+    }
+
+    useEffect(() {
+      scrollController.addListener(loadMoreIfNearEnd);
+      return () => scrollController.removeListener(loadMoreIfNearEnd);
+    }, [scrollController, isFriendsFeed]);
+
+    // カテゴリ絞り込みで画面が埋まらない時も、続きを読みにいく。
+    // リクエストが終わるたびに見直さないと、件数が同じままの時に止まってしまう。
+    final loadedCount = state.value?.posts.length ?? 0;
+    final isRequesting =
+        state.isLoading || (state.value?.isLoadingMore ?? false);
+    useEffect(() {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => loadMoreIfNearEnd(),
+      );
+      return null;
+    }, [loadedCount, selectedCategoryName, isFriendsFeed, isRequesting]);
+
+    final recommendCache = useMemoized(_RecommendCache.new);
 
     return Scaffold(
       appBar: PreferredSize(
@@ -81,7 +120,7 @@ class TimeLineScreen extends HookConsumerWidget {
           refreshProviders();
           try {
             await Future.wait<void>([
-              ref.read(postsStreamProvider.future).then<void>((_) {}),
+              ref.read(timelineProvider.future).then<void>((_) {}),
               ref.read(blockListProvider.future).then<void>((_) {}),
               if (isFriendsFeed)
                 ref.read(friendUserIdsProvider.future).then<void>((_) {}),
@@ -144,6 +183,7 @@ class TimeLineScreen extends HookConsumerWidget {
               blockList: blockList,
               selectedCategoryName: selectedCategoryName,
               recommendSeed: recommendSeed.value,
+              recommendCache: recommendCache,
               refreshProviders: refreshProviders,
               isFriendsFeed: isFriendsFeed,
               friendIdsAsync: friendIdsAsync,
@@ -158,10 +198,11 @@ class TimeLineScreen extends HookConsumerWidget {
   static List<Widget> _timelineFeedSlivers({
     required BuildContext context,
     required WidgetRef ref,
-    required AsyncValue<List<Posts>> state,
+    required AsyncValue<TimelinePostsState> state,
     required List<String> blockList,
     required String selectedCategoryName,
     required int recommendSeed,
+    required _RecommendCache recommendCache,
     required VoidCallback refreshProviders,
     required bool isFriendsFeed,
     required AsyncValue<List<String>>? friendIdsAsync,
@@ -201,14 +242,16 @@ class TimeLineScreen extends HookConsumerWidget {
       }
     }
 
-    final rawPosts = state.value;
-    if (rawPosts == null) {
+    final data = state.value;
+    if (data == null) {
       if (state.hasError) {
         return [
           SliverFillRemaining(
             hasScrollBody: false,
             child: AppTabError.food(
-              onRetry: () => ref.refresh(postsStreamProvider),
+              onRetry: () => ref.invalidate(
+                timelinePostsProvider(friendsOnly: isFriendsFeed),
+              ),
             ),
           ),
         ];
@@ -221,15 +264,34 @@ class TimeLineScreen extends HookConsumerWidget {
       ];
     }
 
-    var visiblePosts = filterBlockedPosts(rawPosts, blockList);
-    if (isFriendsFeed) {
-      visiblePosts = filterFriendPosts(
-        posts: visiblePosts,
-        friendUserIds: friendIdsAsync?.value ?? const <String>[],
-      );
-    }
+    final visiblePosts = filterBlockedPosts(data.posts, blockList);
     final posts = filterPostsByCategory(visiblePosts, selectedCategoryName);
+    void retryLoadMore() => unawaited(
+      ref
+          .read(timelinePostsProvider(friendsOnly: isFriendsFeed).notifier)
+          .loadMore(),
+    );
     if (posts.isEmpty) {
+      if (data.hasMore && data.loadMoreFailed) {
+        return [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: AppTabError.food(onRetry: retryLoadMore),
+          ),
+        ];
+      }
+      if (data.hasMore) {
+        // 次のフレームで追加読み込みが始まるまでは、何も出さない
+        final isRequesting = state.isLoading || data.isLoadingMore;
+        return [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: isRequesting
+                ? const AppTabLoading.food()
+                : const SizedBox.shrink(),
+          ),
+        ];
+      }
       return [
         const SliverToBoxAdapter(child: AppEmpty()),
       ];
@@ -240,6 +302,7 @@ class TimeLineScreen extends HookConsumerWidget {
       posts: sorted,
       count: _recommendCount,
       seed: recommendSeed ^ selectedCategoryName.hashCode,
+      cache: recommendCache,
     );
     final recommendedIds = recommended.map((post) => post.id).toSet();
     final remainingPosts = sorted
@@ -267,22 +330,57 @@ class TimeLineScreen extends HookConsumerWidget {
         categoryName: categoryName,
         friendsFeed: isFriendsFeed,
       ),
+      if (data.isLoadingMore)
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: CircularProgressIndicator.adaptive()),
+          ),
+        )
+      else if (data.hasMore && data.loadMoreFailed)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Center(
+              child: TextButton.icon(
+                onPressed: retryLoadMore,
+                icon: const Icon(Icons.sync),
+                label: Text(Translations.of(context).error.reconnectButton),
+              ),
+            ),
+          ),
+        ),
     ];
   }
 
-  /// ランダムに最大 [count] 件のおすすめ投稿を選ぶ
+  /// ランダムに最大 [count] 件のおすすめ投稿を選ぶ。
+  /// [seed] が同じ間は、新着やページ追加があっても同じ投稿を出し続ける。
   static List<Posts> _pickRecommendedPosts({
     required List<Posts> posts,
     required int count,
     required int seed,
+    required _RecommendCache cache,
   }) {
-    if (posts.isEmpty) {
-      return const [];
+    if (cache.seed == seed) {
+      final byId = {for (final post in posts) post.id: post};
+      final kept = cache.ids.map((id) => byId[id]).whereType<Posts>().toList();
+      final allKept = kept.length == cache.ids.length;
+      final canFillMore = kept.length < count && posts.length > kept.length;
+      if (allKept && !canFillMore) {
+        return kept;
+      }
     }
-    if (posts.length <= count) {
-      return List<Posts>.from(posts);
-    }
-    final shuffled = List<Posts>.from(posts)..shuffle(Random(seed));
-    return shuffled.take(count).toList();
+    final picked = posts.length <= count
+        ? List<Posts>.from(posts)
+        : (List<Posts>.from(posts)..shuffle(Random(seed))).take(count).toList();
+    cache
+      ..seed = seed
+      ..ids = picked.map((post) => post.id).toList();
+    return picked;
   }
+}
+
+class _RecommendCache {
+  int? seed;
+  List<int> ids = const [];
 }

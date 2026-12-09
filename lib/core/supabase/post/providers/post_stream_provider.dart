@@ -11,9 +11,6 @@ part 'post_stream_provider.g.dart';
 
 final _postsStreamLog = Logger();
 
-/// Realtime 再購読中も直前の投稿を即座に出せるよう、メモリに保持する。
-List<Posts>? _cachedAllPosts;
-
 /// Realtime が一瞬切れただけで [StreamProvider] が error になりエラー画面に飛ぶのを防ぐ。
 /// 失敗時は指数バックオフで購読し直し、Riverpod にはエラーを流さない（直前の data は維持されやすい）。
 Stream<List<Posts>> _postsStreamWithReconnect({
@@ -52,8 +49,6 @@ Stream<List<Posts>> _postsStreamWithReconnect({
 }
 
 /// カテゴリ名で投稿を絞り込む（空文字は全件）。
-///
-/// Realtime 購読は [postsStream] の1本に集約し、切替時はここだけ使う。
 List<Posts> filterPostsByCategory(List<Posts> posts, String categoryName) {
   if (categoryName.isEmpty) {
     return posts;
@@ -78,65 +73,6 @@ List<Posts> filterBlockedPosts(List<Posts> posts, List<String> blockList) {
     return posts;
   }
   return posts.where((post) => !blockList.contains(post.userId)).toList();
-}
-
-/// 登録済みフレンドの投稿だけ残す。自分の投稿は含めない。
-List<Posts> filterFriendPosts({
-  required List<Posts> posts,
-  required List<String> friendUserIds,
-}) {
-  if (friendUserIds.isEmpty) {
-    return const [];
-  }
-  final allowed = friendUserIds.toSet();
-  return posts.where((post) => allowed.contains(post.userId)).toList();
-}
-
-/// 全投稿の Realtime Stream。
-///
-/// カテゴリ切替・ブロックリスト更新のたびに購読を張り直さないよう、
-/// パラメータなし + keepAlive。ブロック除外は [filterBlockedPosts] で行う。
-/// 再購読時は直前の一覧を先に yield し、ローディングで画面を消さない。
-@Riverpod(keepAlive: true)
-Stream<List<Posts>> postsStream(Ref ref) async* {
-  final supabase = ref.read(supabaseProvider);
-
-  Stream<List<Posts>> createMappedStream() {
-    final query = supabase
-        .from('posts')
-        .stream(primaryKey: ['id'])
-        .order('created_at');
-    return query.asyncMap(
-      (events) {
-        final mapped = <Posts>[];
-        for (final e in events) {
-          try {
-            mapped.add(Posts.fromJson(e));
-          } on Object catch (err, st) {
-            _postsStreamLog.w(
-              'postsStream: skip invalid post (fromJson failed)',
-              error: err,
-              stackTrace: st,
-            );
-          }
-        }
-        return mapped;
-      },
-    );
-  }
-
-  final cached = _cachedAllPosts;
-  if (cached != null) {
-    yield cached;
-  }
-
-  yield* _postsStreamWithReconnect(
-    label: 'all_posts',
-    createStream: createMappedStream,
-  ).map((posts) {
-    _cachedAllPosts = posts;
-    return posts;
-  });
 }
 
 /// 自分の投稿の取得のためのStreamProvider。

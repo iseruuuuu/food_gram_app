@@ -14,7 +14,7 @@ import 'package:food_gram_app/core/supabase/current_user_provider.dart';
 import 'package:food_gram_app/core/supabase/post/post_visibility.dart';
 import 'package:food_gram_app/core/supabase/post/providers/block_list_provider.dart';
 import 'package:food_gram_app/core/supabase/post/providers/liked_post_provider.dart';
-import 'package:food_gram_app/core/supabase/post/providers/post_stream_provider.dart';
+import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_provider.dart';
 import 'package:food_gram_app/core/supabase/post/repository/delete_repository.dart';
 import 'package:food_gram_app/core/supabase/post/repository/detail_post_repository.dart';
 import 'package:food_gram_app/core/supabase/post/repository/heart_repository.dart';
@@ -157,7 +157,7 @@ class PostDetailViewModel extends _$PostDetailViewModel {
               ),
         );
         ref
-          ..invalidate(postsStreamProvider)
+          ..invalidate(timelinePostsProvider)
           ..invalidate(blockListProvider);
       },
       failure: (_) {

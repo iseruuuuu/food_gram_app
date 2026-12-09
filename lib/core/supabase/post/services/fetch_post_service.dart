@@ -103,6 +103,23 @@ class FetchPostService extends _$FetchPostService {
     );
   }
 
+  /// タイムライン用に、新しい順で1ページ分の投稿を取得する。
+  /// [beforeId] を渡すとそれより古い投稿だけ、[userIds] を渡すとその投稿者だけに絞る。
+  Future<List<Map<String, dynamic>>> getTimelinePage({
+    required int limit,
+    int? beforeId,
+    List<String>? userIds,
+  }) {
+    var query = _supabase.from('posts').select(postsSelectColumns);
+    if (beforeId != null) {
+      query = query.lt('id', beforeId);
+    }
+    if (userIds != null) {
+      query = query.inFilter('user_id', userIds);
+    }
+    return query.order('id', ascending: false).limit(limit);
+  }
+
   /// 特定ユーザーの投稿を取得。
   /// 自分とフレンドのプロフィールでは非公開も含める。
   Future<List<Map<String, dynamic>>> getPostsFromUser(String userId) async {

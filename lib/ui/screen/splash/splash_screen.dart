@@ -7,6 +7,7 @@ import 'package:food_gram_app/core/supabase/auth/services/account_service.dart';
 import 'package:food_gram_app/core/supabase/current_user_provider.dart';
 import 'package:food_gram_app/core/supabase/post/providers/block_list_provider.dart';
 import 'package:food_gram_app/core/supabase/post/providers/post_stream_provider.dart';
+import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_provider.dart';
 import 'package:food_gram_app/core/supabase/post/repository/map_post_repository.dart';
 import 'package:food_gram_app/core/supabase/user/providers/friend_user_ids_provider.dart';
 import 'package:food_gram_app/core/supabase/user/providers/is_subscribe_provider.dart';
@@ -90,8 +91,8 @@ class SplashScreenState extends ConsumerState<SplashScreen> {
     _warm(ref.read(myMapRepositoryProvider.future));
     _warm(ref.read(isSubscribeProvider.future));
     _warm(ref.read(friendUserIdsProvider.future));
+    _warm(ref.read(timelinePostsProvider(friendsOnly: false).future));
     // keepAlive の Stream を購読開始し、初回イベントをメモリに載せる
-    ref.read(postsStreamProvider);
     ref.read(myPostStreamProvider);
   }
 

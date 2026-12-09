@@ -8,7 +8,7 @@ import 'package:food_gram_app/core/cache/cache_manager.dart';
 import 'package:food_gram_app/core/model/posts.dart';
 import 'package:food_gram_app/core/model/restaurant.dart';
 import 'package:food_gram_app/core/model/result.dart';
-import 'package:food_gram_app/core/supabase/post/providers/post_stream_provider.dart';
+import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_provider.dart';
 import 'package:food_gram_app/core/supabase/post/services/detail_post_service.dart';
 import 'package:food_gram_app/core/supabase/post/services/post_service.dart';
 import 'package:food_gram_app/core/utils/format/post_price_formatter.dart';
@@ -151,7 +151,7 @@ class EditPostViewModel extends _$EditPostViewModel {
               status: EditStatus.success.name,
               isSuccess: true,
             );
-            ref.invalidate(postsStreamProvider);
+            ref.invalidate(timelinePostsProvider);
             ref.invalidate(postsViewModelProvider(_posts.id));
           },
           failure: (error) {
