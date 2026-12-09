@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:food_gram_app/core/analytics/analytics_event.dart';
 import 'package:food_gram_app/core/analytics/firebase_analytics_service.dart';
 import 'package:food_gram_app/core/model/result.dart';
+import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_provider.dart';
 import 'package:food_gram_app/core/supabase/user/friend_result.dart';
 import 'package:food_gram_app/core/supabase/user/providers/friend_user_ids_provider.dart';
 import 'package:food_gram_app/core/supabase/user/repository/friend_repository.dart';
@@ -21,20 +22,24 @@ class FriendAddViewModel extends _$FriendAddViewModel {
     FriendAddState initState = const FriendAddState(),
   }) {
     _loadMyFriendCode();
+    _loadIncomingRequests();
     return initState;
   }
 
   Loading get _loading => ref.read(loadingProvider.notifier);
 
   void _logAddFailed() {
-    ref.read(firebaseAnalyticsServiceProvider).logEventUnawaited(
+    ref
+        .read(firebaseAnalyticsServiceProvider)
+        .logEventUnawaited(
           name: AnalyticsEvent.friendAddFailed,
         );
   }
 
   Future<void> _loadMyFriendCode() async {
-    final result =
-        await ref.read(userRepositoryProvider.notifier).getCurrentUser();
+    final result = await ref
+        .read(userRepositoryProvider.notifier)
+        .getCurrentUser();
     result.when(
       success: (user) {
         state = state.copyWith(
@@ -48,7 +53,26 @@ class FriendAddViewModel extends _$FriendAddViewModel {
     );
   }
 
-  /// フレンド追加。成功時 true。
+  Future<void> _loadIncomingRequests() async {
+    try {
+      final requests = await ref
+          .read(friendRepositoryProvider.notifier)
+          .getIncomingFriendRequests();
+      state = state.copyWith(
+        incomingRequests: requests,
+        isLoadingRequests: false,
+      );
+    } on Exception {
+      state = state.copyWith(isLoadingRequests: false);
+    }
+  }
+
+  Future<void> refreshIncomingRequests() async {
+    state = state.copyWith(isLoadingRequests: true);
+    await _loadIncomingRequests();
+  }
+
+  /// フレンド申請を送る。成功時 true。
   Future<bool> addFriend(BuildContext context, String rawCode) async {
     final t = Translations.of(context);
     _loading.state = true;
@@ -61,13 +85,14 @@ class FriendAddViewModel extends _$FriendAddViewModel {
     }
     switch (result) {
       case AddFriendResult.success:
-        ref.invalidate(friendUserIdsProvider);
-        ref.read(firebaseAnalyticsServiceProvider).logEventUnawaited(
+        ref
+            .read(firebaseAnalyticsServiceProvider)
+            .logEventUnawaited(
               name: AnalyticsEvent.friendAddSuccess,
             );
         SnackBarHelper().openSuccessSnackBar(
           context,
-          t.friend.addSuccess,
+          t.friend.requestSent,
           '',
         );
         return true;
@@ -80,6 +105,18 @@ class FriendAddViewModel extends _$FriendAddViewModel {
       case AddFriendResult.alreadyFriend:
         _logAddFailed();
         SnackBarHelper().openErrorSnackBar(context, t.friend.alreadyFriend, '');
+      case AddFriendResult.alreadyRequested:
+        SnackBarHelper().openErrorSnackBar(
+          context,
+          t.friend.alreadyRequested,
+          '',
+        );
+      case AddFriendResult.incomingRequest:
+        SnackBarHelper().openErrorSnackBar(
+          context,
+          t.friend.incomingRequestExists,
+          '',
+        );
       case AddFriendResult.emptyCode:
         SnackBarHelper().openErrorSnackBar(context, t.friend.emptyCode, '');
       case AddFriendResult.failed:
@@ -87,5 +124,56 @@ class FriendAddViewModel extends _$FriendAddViewModel {
         SnackBarHelper().openErrorSnackBar(context, t.friend.addFailed, '');
     }
     return false;
+  }
+
+  Future<void> respondToRequest(
+    BuildContext context, {
+    required String requestId,
+    required bool accept,
+  }) async {
+    final t = Translations.of(context);
+    if (state.processingRequestIds.contains(requestId)) {
+      return;
+    }
+    state = state.copyWith(
+      processingRequestIds: {...state.processingRequestIds, requestId},
+    );
+    final success = await ref
+        .read(friendRepositoryProvider.notifier)
+        .respondToFriendRequest(requestId: requestId, accept: accept);
+    if (success) {
+      state = state.copyWith(
+        incomingRequests: state.incomingRequests
+            .where((request) => request.id != requestId)
+            .toList(growable: false),
+      );
+      if (accept) {
+        ref.invalidate(friendUserIdsProvider);
+        try {
+          await ref.read(friendUserIdsProvider.future);
+        } on Exception {
+          // 承認自体は完了済み。次の画面表示・更新時にも再取得される。
+        }
+        ref.invalidate(timelinePostsProvider(friendsOnly: true));
+      }
+    }
+    final processingIds = {...state.processingRequestIds}..remove(requestId);
+    state = state.copyWith(processingRequestIds: processingIds);
+    if (!context.mounted) {
+      return;
+    }
+    if (success) {
+      SnackBarHelper().openSuccessSnackBar(
+        context,
+        accept ? t.friend.requestAccepted : t.friend.requestDeclined,
+        '',
+      );
+    } else {
+      SnackBarHelper().openErrorSnackBar(
+        context,
+        t.friend.responseFailed,
+        '',
+      );
+    }
   }
 }

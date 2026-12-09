@@ -8,6 +8,7 @@ import 'package:food_gram_app/core/utils/helpers/snack_bar_helper.dart';
 import 'package:food_gram_app/core/utils/provider/loading.dart';
 import 'package:food_gram_app/gen/strings.g.dart';
 import 'package:food_gram_app/ui/component/app_elevated_button.dart';
+import 'package:food_gram_app/ui/component/app_profile_image.dart';
 import 'package:food_gram_app/ui/component/loading/app_overlay_loading.dart';
 import 'package:food_gram_app/ui/screen/friend/friend_add_view_model.dart';
 import 'package:gap/gap.dart';
@@ -59,7 +60,7 @@ class FriendAddScreen extends HookConsumerWidget {
               ? Colors.white
               : scheme.surface,
           title: Text(
-            t.friend.addTitle,
+            t.friend.manageTitle,
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 18,
@@ -190,11 +191,124 @@ class FriendAddScreen extends HookConsumerWidget {
                           codeController.clear();
                         }
                       },
-                      title: t.friend.addButton,
+                      title: t.friend.sendRequest,
                       backgroundColor: AppTheme.primaryOrange,
                       horizontalInset: 40,
                     ),
                   ),
+                  const Gap(32),
+                  Divider(color: scheme.outlineVariant),
+                  const Gap(24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          t.friend.incomingTitle,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: t.friend.refreshRequests,
+                        onPressed: state.isLoadingRequests
+                            ? null
+                            : () => ref
+                                .read(
+                                  friendAddViewModelProvider().notifier,
+                                )
+                                .refreshIncomingRequests(),
+                        icon: const Icon(Icons.refresh),
+                      ),
+                    ],
+                  ),
+                  const Gap(12),
+                  if (state.isLoadingRequests)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: CircularProgressIndicator(),
+                      ),
+                    )
+                  else if (state.incomingRequests.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Center(
+                        child: Text(
+                          t.friend.noIncomingRequests,
+                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        ),
+                      ),
+                    )
+                  else
+                    ...state.incomingRequests.map((request) {
+                      final isProcessing =
+                          state.processingRequestIds.contains(request.id);
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              AppProfileImage(
+                                imagePath: request.image,
+                                radius: 24,
+                              ),
+                              const Gap(12),
+                              Expanded(
+                                child: Text(
+                                  request.name.isEmpty
+                                      ? t.friend.unknownUser
+                                      : request.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const Gap(8),
+                              TextButton(
+                                onPressed: isProcessing
+                                    ? null
+                                    : () => ref
+                                        .read(
+                                          friendAddViewModelProvider().notifier,
+                                        )
+                                        .respondToRequest(
+                                          context,
+                                          requestId: request.id,
+                                          accept: false,
+                                        ),
+                                child: Text(t.friend.decline),
+                              ),
+                              FilledButton(
+                                onPressed: isProcessing
+                                    ? null
+                                    : () => ref
+                                        .read(
+                                          friendAddViewModelProvider().notifier,
+                                        )
+                                        .respondToRequest(
+                                          context,
+                                          requestId: request.id,
+                                          accept: true,
+                                        ),
+                                child: isProcessing
+                                    ? const SizedBox.square(
+                                        dimension: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Text(t.friend.accept),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
                 ],
               ),
             ),
