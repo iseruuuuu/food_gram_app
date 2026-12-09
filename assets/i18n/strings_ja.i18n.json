@@ -972,7 +972,21 @@
     "emptyBenefit1Body": "友人の投稿をタイムラインでチェック！",
     "emptyBenefit3Title": "食の思い出をつなげる",
     "emptyBenefit3Body": "一緒に食べた記録が、もっと特別に。",
-    "codeMissing": "フレンドコードを取得できませんでした"
+    "codeMissing": "フレンドコードを取得できませんでした",
+    "manageTitle": "フレンド管理",
+    "sendRequest": "申請を送る",
+    "requestSent": "フレンド申請を送りました",
+    "alreadyRequested": "すでに申請中です",
+    "incomingRequestExists": "この相手から申請が届いています",
+    "incomingTitle": "届いた申請",
+    "noIncomingRequests": "届いている申請はありません",
+    "refreshRequests": "申請を更新",
+    "accept": "承認",
+    "decline": "拒否",
+    "requestAccepted": "フレンド申請を承認しました",
+    "requestDeclined": "フレンド申請を拒否しました",
+    "responseFailed": "申請の更新に失敗しました",
+    "unknownUser": "名前未設定のユーザー"
   },
   "firstPostGuide": {
     "tapHint": "タップしてはじめよう！",

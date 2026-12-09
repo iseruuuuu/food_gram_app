@@ -972,7 +972,21 @@
     "emptyBenefit1Body": "Retrouvez les souvenirs culinaires de vos amis dans le fil !",
     "emptyBenefit3Title": "Relier les souvenirs culinaires",
     "emptyBenefit3Body": "Les repas partagés deviennent encore plus spéciaux.",
-    "codeMissing": "Impossible de récupérer votre code ami"
+    "codeMissing": "Impossible de récupérer votre code ami",
+    "manageTitle": "Gérer les amis",
+    "sendRequest": "Envoyer la demande",
+    "requestSent": "Demande d’ami envoyée",
+    "alreadyRequested": "Demande déjà en attente",
+    "incomingRequestExists": "Cette personne vous a envoyé une demande",
+    "incomingTitle": "Demandes reçues",
+    "noIncomingRequests": "Aucune demande en attente",
+    "refreshRequests": "Actualiser les demandes",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "requestAccepted": "Demande d’ami acceptée",
+    "requestDeclined": "Demande d’ami refusée",
+    "responseFailed": "Échec de la mise à jour de la demande",
+    "unknownUser": "Utilisateur sans nom"
   },
   "firstPostGuide": {
     "tapHint": "Appuyez pour commencer !",

@@ -972,7 +972,21 @@
     "emptyBenefit1Body": "Veja os registros de comida dos amigos no feed!",
     "emptyBenefit3Title": "Conectar memórias gastronômicas",
     "emptyBenefit3Body": "As refeições juntos ficam ainda mais especiais.",
-    "codeMissing": "Não foi possível obter seu código de amigo"
+    "codeMissing": "Não foi possível obter seu código de amigo",
+    "manageTitle": "Gerenciar amigos",
+    "sendRequest": "Enviar solicitação",
+    "requestSent": "Solicitação de amizade enviada",
+    "alreadyRequested": "Solicitação já pendente",
+    "incomingRequestExists": "Esta pessoa enviou uma solicitação",
+    "incomingTitle": "Solicitações recebidas",
+    "noIncomingRequests": "Nenhuma solicitação pendente",
+    "refreshRequests": "Atualizar solicitações",
+    "accept": "Aceitar",
+    "decline": "Recusar",
+    "requestAccepted": "Solicitação de amizade aceita",
+    "requestDeclined": "Solicitação de amizade recusada",
+    "responseFailed": "Falha ao atualizar a solicitação",
+    "unknownUser": "Usuário sem nome"
   },
   "firstPostGuide": {
     "tapHint": "Toque para começar!",

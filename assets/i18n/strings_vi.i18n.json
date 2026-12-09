@@ -972,7 +972,21 @@
     "emptyBenefit1Body": "Xem nhật ký ẩm thực của bạn bè trên timeline!",
     "emptyBenefit3Title": "Kết nối kỷ niệm ẩm thực",
     "emptyBenefit3Body": "Những bữa ăn cùng nhau trở nên đặc biệt hơn.",
-    "codeMissing": "Không lấy được mã bạn bè"
+    "codeMissing": "Không lấy được mã bạn bè",
+    "manageTitle": "Quản lý bạn bè",
+    "sendRequest": "Gửi lời mời",
+    "requestSent": "Đã gửi lời mời kết bạn",
+    "alreadyRequested": "Lời mời đang chờ xử lý",
+    "incomingRequestExists": "Người này đã gửi lời mời cho bạn",
+    "incomingTitle": "Lời mời đã nhận",
+    "noIncomingRequests": "Không có lời mời đang chờ",
+    "refreshRequests": "Làm mới lời mời",
+    "accept": "Chấp nhận",
+    "decline": "Từ chối",
+    "requestAccepted": "Đã chấp nhận lời mời kết bạn",
+    "requestDeclined": "Đã từ chối lời mời kết bạn",
+    "responseFailed": "Không thể cập nhật lời mời",
+    "unknownUser": "Người dùng chưa đặt tên"
   },
   "firstPostGuide": {
     "tapHint": "Chạm để bắt đầu!",

@@ -972,7 +972,21 @@
     "emptyBenefit1Body": "เช็กบันทึกอาหารของเพื่อนในไทม์ไลน์!",
     "emptyBenefit3Title": "เชื่อมความทรงจำเรื่องอาหาร",
     "emptyBenefit3Body": "มื้อที่กินด้วยกันจะพิเศษยิ่งขึ้น",
-    "codeMissing": "ไม่สามารถโหลดรหัสเพื่อนได้"
+    "codeMissing": "ไม่สามารถโหลดรหัสเพื่อนได้",
+    "manageTitle": "จัดการเพื่อน",
+    "sendRequest": "ส่งคำขอ",
+    "requestSent": "ส่งคำขอเป็นเพื่อนแล้ว",
+    "alreadyRequested": "มีคำขอที่รอดำเนินการอยู่แล้ว",
+    "incomingRequestExists": "บุคคลนี้ส่งคำขอถึงคุณ",
+    "incomingTitle": "คำขอที่ได้รับ",
+    "noIncomingRequests": "ไม่มีคำขอที่รอดำเนินการ",
+    "refreshRequests": "รีเฟรชคำขอ",
+    "accept": "ยอมรับ",
+    "decline": "ปฏิเสธ",
+    "requestAccepted": "ยอมรับคำขอเป็นเพื่อนแล้ว",
+    "requestDeclined": "ปฏิเสธคำขอเป็นเพื่อนแล้ว",
+    "responseFailed": "อัปเดตคำขอไม่สำเร็จ",
+    "unknownUser": "ผู้ใช้ไม่มีชื่อ"
   },
   "firstPostGuide": {
     "tapHint": "แตะเพื่อเริ่มต้น!",
