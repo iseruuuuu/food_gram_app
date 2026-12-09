@@ -4,6 +4,8 @@ enum AddFriendResult {
   notFound,
   self,
   alreadyFriend,
+  alreadyRequested,
+  incomingRequest,
   emptyCode,
   failed,
 }
