@@ -2,23 +2,28 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:food_gram_app/core/model/posts.dart';
-import 'package:food_gram_app/core/supabase/current_user_provider.dart';
 import 'package:food_gram_app/core/supabase/post/providers/block_list_provider.dart';
 import 'package:food_gram_app/core/supabase/post/providers/timeline_posts_state.dart';
+import 'package:food_gram_app/core/supabase/post/providers/timeline_realtime.dart';
 import 'package:food_gram_app/core/supabase/post/services/fetch_post_service.dart';
 import 'package:food_gram_app/core/supabase/user/providers/friend_user_ids_provider.dart';
 import 'package:logger/logger.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 part 'timeline_posts_provider.g.dart';
 
 const timelinePageSize = 30;
 
+/// 購読の準備がこれ以上かかる時は待たずに1ページ目を取る。
+/// 後から購読が有効になった時点で最新ページを突き合わせる。
+const timelineSubscribeTimeout = Duration(seconds: 5);
+
 /// タイムラインの投稿一覧。新しい順に [timelinePageSize] 件ずつ読み込む。
 ///
-/// Realtime は INSERT だけを購読し、新しい投稿を先頭に足す。
+/// Realtime は INSERT と DELETE だけを購読し、一覧に足す・外す。
 /// UPDATE は購読しないので、いいね等のたびに全端末が再計算することはない。
+/// Postgres Changes は切断中のイベントを再送しないため、購読が有効になるたびに
+/// 最新ページを取り直して突き合わせる。
 @Riverpod(keepAlive: true)
 class TimelinePosts extends _$TimelinePosts {
   final _logger = Logger();
@@ -28,13 +33,17 @@ class TimelinePosts extends _$TimelinePosts {
   /// await をまたいだ結果が今の一覧に属するかはこの値で判定する。
   var _generation = 0;
 
-  /// 1ページ目の取得中に届いた INSERT。取得結果と合わせてから一覧にする。
+  /// 1ページ目の取得中に届いた投稿。取得結果と合わせてから一覧にする。
   List<Posts>? _pendingInserts;
+
+  /// この世代で DELETE を受け取った ID。取得結果に古い行が混ざっても戻さない。
+  var _deletedIds = <int>{};
 
   @override
   Future<TimelinePostsState> build({required bool friendsOnly}) async {
     final generation = ++_generation;
     _pendingInserts = null;
+    _deletedIds = <int>{};
     final friendIds = friendsOnly
         ? await ref.watch(friendUserIdsProvider.future)
         : null;
@@ -47,7 +56,15 @@ class TimelinePosts extends _$TimelinePosts {
     }
     final pending = <Posts>[];
     _pendingInserts = pending;
-    _listenNewPosts(generation: generation);
+    final subscribed = Completer<void>();
+    _listen(generation: generation, initialSubscribed: subscribed);
+    await subscribed.future.timeout(timelineSubscribeTimeout, onTimeout: () {});
+    if (!subscribed.isCompleted) {
+      subscribed.complete();
+    }
+    if (generation != _generation) {
+      return const TimelinePostsState();
+    }
     final List<Posts> page;
     try {
       page = await _fetchPage(friendIds: friendIds);
@@ -57,7 +74,7 @@ class TimelinePosts extends _$TimelinePosts {
       }
     }
     return TimelinePostsState(
-      posts: _mergeNewestFirst([...pending, ...page]),
+      posts: _visible([...pending, ...page]),
       hasMore: page.length >= timelinePageSize,
     );
   }
@@ -90,7 +107,7 @@ class TimelinePosts extends _$TimelinePosts {
       }
       state = AsyncData(
         latest.copyWith(
-          posts: _mergeNewestFirst([...latest.posts, ...next]),
+          posts: _visible([...latest.posts, ...next]),
           hasMore: next.length >= timelinePageSize,
           isLoadingMore: false,
         ),
@@ -133,22 +150,36 @@ class TimelinePosts extends _$TimelinePosts {
     return posts;
   }
 
-  void _listenNewPosts({required int generation}) {
-    final supabase = ref.read(supabaseProvider);
-    final channel = supabase
-        .channel('timeline_new_posts_${friendsOnly ? 'friends' : 'all'}')
-        .onPostgresChanges(
-          event: PostgresChangeEvent.insert,
-          schema: 'public',
-          table: 'posts',
-          callback: (payload) {
+  void _listen({
+    required int generation,
+    required Completer<void> initialSubscribed,
+  }) {
+    final dispose = ref
+        .read(timelineRealtimeProvider)
+        .listen(
+          topic: 'timeline_posts_${friendsOnly ? 'friends' : 'all'}',
+          onInsert: (record) {
             if (generation == _generation) {
-              handleInsert(payload.newRecord);
+              handleInsert(record);
             }
           },
-        )
-        .subscribe();
-    ref.onDispose(() => unawaited(supabase.removeChannel(channel)));
+          onDelete: (oldRecord) {
+            if (generation == _generation) {
+              handleDelete(oldRecord);
+            }
+          },
+          onSubscribed: () {
+            if (generation != _generation) {
+              return;
+            }
+            if (!initialSubscribed.isCompleted) {
+              initialSubscribed.complete();
+              return;
+            }
+            unawaited(_reconcileNewest(generation));
+          },
+        );
+    ref.onDispose(dispose);
   }
 
   /// Realtime で届いた INSERT の行を一覧に反映する。
@@ -189,10 +220,90 @@ class TimelinePosts extends _$TimelinePosts {
     state = AsyncData(current.copyWith(posts: [post, ...current.posts]));
   }
 
-  static List<Posts> _mergeNewestFirst(Iterable<Posts> posts) {
+  /// Realtime で届いた DELETE の行を一覧から外す。
+  /// RLS 下の DELETE は主キーしか届かないので、ID だけを見る。
+  @visibleForTesting
+  void handleDelete(Map<String, dynamic> oldRecord) {
+    final rawId = oldRecord['id'];
+    if (rawId is! num) {
+      return;
+    }
+    final id = rawId.toInt();
+    _deletedIds.add(id);
+    _pendingInserts?.removeWhere((post) => post.id == id);
+    final current = state.value;
+    if (current == null || !current.posts.any((post) => post.id == id)) {
+      return;
+    }
+    state = AsyncData(
+      current.copyWith(
+        posts: current.posts.where((post) => post.id != id).toList(),
+      ),
+    );
+  }
+
+  /// 購読が有効になり直した時に、最新ページを取り直して一覧と突き合わせる。
+  /// 切断中に取りこぼした INSERT を足し、DELETE された投稿を外す。
+  Future<void> _reconcileNewest(int generation) async {
+    final List<Posts> fetched;
+    try {
+      fetched = await _fetchPage(friendIds: _friendIds);
+    } on Object catch (e, s) {
+      _logger.e('timeline reconcile failed', error: e, stackTrace: s);
+      return;
+    }
+    if (generation != _generation) {
+      return;
+    }
+    final pending = _pendingInserts;
+    if (pending != null) {
+      pending.addAll(fetched);
+      return;
+    }
+    final current = state.value;
+    if (state.isLoading || current == null) {
+      return;
+    }
+    final fullPage = fetched.length >= timelinePageSize;
+    if (current.posts.isEmpty || fetched.isEmpty) {
+      state = AsyncData(
+        current.copyWith(posts: _visible(fetched), hasMore: fullPage),
+      );
+      return;
+    }
+    final oldestFetched = fetched
+        .map((post) => post.id)
+        .reduce((a, b) => a < b ? a : b);
+    final newestLoaded = current.posts
+        .map((post) => post.id)
+        .reduce((a, b) => a > b ? a : b);
+    if (fullPage && oldestFetched > newestLoaded) {
+      // 取りこぼしが1ページを超え、間がつながらない。一覧ごと作り直す。
+      ref.invalidateSelf();
+      return;
+    }
+    // 取り直した範囲にある既存の投稿は、取り直した結果で置き換える。
+    // 範囲内で結果に無いものは、切断中に削除されたとみなして外す。
+    bool covered(Posts post) => !fullPage || post.id >= oldestFetched;
+    state = AsyncData(
+      current.copyWith(
+        posts: _visible([
+          ...fetched,
+          ...current.posts.where((post) => !covered(post)),
+        ]),
+        hasMore: fullPage && current.hasMore,
+      ),
+    );
+  }
+
+  /// ID の重複と DELETE 済みの投稿を除き、新しい順に並べる。
+  /// 同じ ID は先に現れたものを残す。
+  List<Posts> _visible(Iterable<Posts> posts) {
     final byId = <int, Posts>{};
     for (final post in posts) {
-      byId.putIfAbsent(post.id, () => post);
+      if (!_deletedIds.contains(post.id)) {
+        byId.putIfAbsent(post.id, () => post);
+      }
     }
     return byId.values.toList()..sort((a, b) => b.id.compareTo(a.id));
   }
