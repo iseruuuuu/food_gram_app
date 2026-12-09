@@ -1,8 +1,7 @@
-import 'package:food_gram_app/core/model/users.dart';
 import 'package:food_gram_app/core/supabase/current_user_provider.dart';
+import 'package:food_gram_app/core/supabase/user/friend_request.dart';
 import 'package:food_gram_app/core/supabase/user/friend_result.dart';
 import 'package:food_gram_app/core/supabase/user/services/friend_service.dart';
-import 'package:food_gram_app/core/supabase/user/services/user_service.dart';
 import 'package:logger/logger.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -17,7 +16,6 @@ class FriendRepository extends _$FriendRepository {
   final logger = Logger();
 
   FriendService get _friendService => ref.read(friendServiceProvider.notifier);
-  UserService get _userService => ref.read(userServiceProvider.notifier);
 
   /// ローカル保存しているフレンドの user_id 一覧
   Future<List<String>> getFriendUserIds() async {
@@ -29,7 +27,16 @@ class FriendRepository extends _$FriendRepository {
     }
   }
 
-  /// friend_code からフレンドをローカルに登録する
+  Future<List<FriendRequest>> getIncomingFriendRequests() async {
+    try {
+      return await _friendService.getIncomingFriendRequests();
+    } on PostgrestException catch (e) {
+      logger.e('Failed to fetch incoming friend requests: ${e.message}');
+      rethrow;
+    }
+  }
+
+  /// friend_code からフレンド申請を送る
   Future<AddFriendResult> addFriendByCode(String rawCode) async {
     final currentUserId = ref.read(currentUserProvider);
     if (currentUserId == null) {
@@ -42,29 +49,39 @@ class FriendRepository extends _$FriendRepository {
     }
 
     try {
-      final currentUserJson = await _userService.getCurrentUser();
-      final currentUser = Users.fromJson(currentUserJson);
-      final myCode = _friendService.normalizeFriendCode(currentUser.friendCode);
-      if (myCode.isNotEmpty && myCode == code) {
-        return AddFriendResult.self;
-      }
-
       final found = await _friendService.findUserByFriendCode(rawCode);
       if (found == null) {
         return AddFriendResult.notFound;
       }
 
-      final target = Users.fromJson(found);
-      if (target.userId == currentUserId) {
+      final targetUserId = found['user_id'] as String?;
+      if (targetUserId == null || targetUserId.isEmpty) {
+        return AddFriendResult.notFound;
+      }
+      if (targetUserId == currentUserId) {
         return AddFriendResult.self;
       }
 
-      final added = await _friendService.insertFriend(
-        friendUserId: target.userId,
-      );
-      if (!added) {
-        return AddFriendResult.alreadyFriend;
+      final friendship = await _friendService.getFriendshipWith(targetUserId);
+      if (friendship != null) {
+        final status = friendship['status'] as String?;
+        final requesterId = friendship['requester_id'] as String?;
+        if (status == 'accepted') {
+          return AddFriendResult.alreadyFriend;
+        }
+        if (status == 'pending') {
+          return requesterId == currentUserId
+              ? AddFriendResult.alreadyRequested
+              : AddFriendResult.incomingRequest;
+        }
+        if (status == 'declined' && requesterId == currentUserId) {
+          await _friendService.resendFriendRequest(friendship['id'] as String);
+          return AddFriendResult.success;
+        }
+        return AddFriendResult.failed;
       }
+
+      await _friendService.createFriendRequest(targetUserId);
       return AddFriendResult.success;
     } on PostgrestException catch (e) {
       logger.e('Failed to add friend: ${e.message}');
@@ -72,6 +89,24 @@ class FriendRepository extends _$FriendRepository {
     } on Exception catch (e) {
       logger.e('Unexpected error adding friend: $e');
       return AddFriendResult.failed;
+    }
+  }
+
+  Future<bool> respondToFriendRequest({
+    required String requestId,
+    required bool accept,
+  }) async {
+    try {
+      return await _friendService.respondToFriendRequest(
+        requestId: requestId,
+        accept: accept,
+      );
+    } on PostgrestException catch (e) {
+      logger.e('Failed to respond to friend request: ${e.message}');
+      return false;
+    } on Exception catch (e) {
+      logger.e('Unexpected error responding to friend request: $e');
+      return false;
     }
   }
 }
