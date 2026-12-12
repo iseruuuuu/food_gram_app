@@ -1,5 +1,6 @@
 import 'package:food_gram_app/core/local/shared_preference.dart';
 import 'package:food_gram_app/core/supabase/current_user_provider.dart';
+import 'package:food_gram_app/core/supabase/user/friend_request.dart';
 import 'package:logger/logger.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,7 +9,6 @@ part 'friend_service.g.dart';
 
 @Riverpod(keepAlive: true)
 class FriendService extends _$FriendService {
-  final _preference = Preference();
   final logger = Logger();
 
   String get _currentUserId {
@@ -22,7 +22,9 @@ class FriendService extends _$FriendService {
   SupabaseClient get _supabase => ref.read(supabaseProvider);
 
   @override
-  Future<void> build() async {}
+  Future<void> build() async {
+    await Preference().removeLegacyFriendLists();
+  }
 
   /// 入力コードを trim + 大文字化する（DB の friend_code 形式に合わせる）
   String normalizeFriendCode(String raw) => raw.trim().toUpperCase();
@@ -30,12 +32,20 @@ class FriendService extends _$FriendService {
   /// 現在アカウントに紐づくフレンドの user_id 一覧
   Future<List<String>> getFriendUserIds() async {
     final userId = _currentUserId;
-    await _migrateLegacyFriendListIfNeeded(userId);
-    final ids = await _preference.getStringListForUser(
-      PreferenceKey.friendList,
-      userId,
-    );
-    return ids.where((id) => id.isNotEmpty).toList();
+    final rows = await _supabase
+        .from('friendships')
+        .select('requester_id, addressee_id')
+        .eq('status', 'accepted')
+        .or('requester_id.eq.$userId,addressee_id.eq.$userId');
+    return rows
+        .map((row) {
+          final requesterId = row['requester_id'] as String;
+          final addresseeId = row['addressee_id'] as String;
+          return requesterId == userId ? addresseeId : requesterId;
+        })
+        .where((id) => id.isNotEmpty && id != userId)
+        .toSet()
+        .toList(growable: false);
   }
 
   /// friend_code からユーザー行を1件取得（なければ null）。
@@ -56,50 +66,107 @@ class FriendService extends _$FriendService {
     return _lookupByFriendCode(trimmed);
   }
 
-  /// SharedPreferences にフレンドの user_id を追加する。
-  /// 追加したら true、既に登録済みなら false。
-  Future<bool> insertFriend({required String friendUserId}) async {
-    await _migrateLegacyFriendListIfNeeded(_currentUserId);
-    var added = false;
-    await _preference.updateStringListForUser(
-      PreferenceKey.friendList,
-      _currentUserId,
-      (current) {
-        final ids = current.where((id) => id.isNotEmpty).toList();
-        if (ids.contains(friendUserId)) {
-          return ids;
-        }
-        added = true;
-        return [...ids, friendUserId];
-      },
-    );
-    return added;
+  Future<Map<String, dynamic>?> getFriendshipWith(String targetUserId) async {
+    final userId = _currentUserId;
+    final row = await _supabase
+        .from('friendships')
+        .select('id, requester_id, addressee_id, status')
+        .or(
+          'and(requester_id.eq.$userId,addressee_id.eq.$targetUserId),'
+          'and(requester_id.eq.$targetUserId,addressee_id.eq.$userId)',
+        )
+        .maybeSingle();
+    return row == null ? null : Map<String, dynamic>.from(row);
   }
 
-  /// 端末全体の旧キーを、初回アクセスしたアカウントへ移行して削除する。
-  Future<void> _migrateLegacyFriendListIfNeeded(String userId) async {
-    final legacy = await _preference.getStringList(PreferenceKey.friendList);
-    if (legacy.isEmpty) {
-      return;
+  Future<void> createFriendRequest(String targetUserId) async {
+    await _supabase.from('friendships').insert({
+      'requester_id': _currentUserId,
+      'addressee_id': targetUserId,
+      'status': 'pending',
+    });
+  }
+
+  Future<void> resendFriendRequest(String friendshipId) async {
+    final rows = await _supabase
+        .from('friendships')
+        .update({'status': 'pending'})
+        .eq('id', friendshipId)
+        .eq('requester_id', _currentUserId)
+        .eq('status', 'declined')
+        .select('id');
+    if (rows.length != 1) {
+      throw StateError('Failed to resend declined friendship');
     }
-    final scoped = await _preference.getStringListForUser(
-      PreferenceKey.friendList,
-      userId,
+  }
+
+  /// 拒否した側が、自分が申請者になる形で再申請する。
+  ///
+  /// 役割入れ替えは RLS の列更新制限を超えるため、security definer RPC を使う。
+  Future<void> restartFriendRequestAsRequester({
+    required String targetUserId,
+  }) async {
+    await _supabase.rpc<void>(
+      'restart_declined_friend_request',
+      params: {'target_user_id': targetUserId},
     );
-    if (scoped.isEmpty) {
-      await _preference.updateStringListForUser(
-        PreferenceKey.friendList,
-        userId,
-        (current) {
-          final existing = current.where((id) => id.isNotEmpty).toList();
-          if (existing.isNotEmpty) {
-            return existing;
-          }
-          return legacy.where((id) => id.isNotEmpty).toList();
-        },
-      );
+  }
+
+  Future<List<FriendRequest>> getIncomingFriendRequests() async {
+    final rows = await _supabase
+        .from('friendships')
+        .select('id, requester_id, created_at')
+        .eq('addressee_id', _currentUserId)
+        .eq('status', 'pending')
+        .order('created_at', ascending: false);
+    if (rows.isEmpty) {
+      return const [];
     }
-    await _preference.remove(PreferenceKey.friendList);
+
+    final requesterIds = rows
+        .map((row) => row['requester_id'] as String)
+        .toSet()
+        .toList(growable: false);
+    final userRows = await _supabase
+        .from('users')
+        .select('user_id, name, image, updated_at')
+        .inFilter('user_id', requesterIds)
+        .order('updated_at', ascending: false);
+    final profiles = <String, Map<String, dynamic>>{};
+    for (final row in userRows) {
+      final userId = row['user_id'] as String?;
+      if (userId != null) {
+        profiles.putIfAbsent(userId, () => Map<String, dynamic>.from(row));
+      }
+    }
+
+    return rows
+        .map((row) {
+          final requesterId = row['requester_id'] as String;
+          final profile = profiles[requesterId];
+          return FriendRequest(
+            id: row['id'] as String,
+            requesterId: requesterId,
+            name: profile?['name'] as String? ?? '',
+            image: profile?['image'] as String? ?? 'assets/icon/icon1.png',
+            createdAt: DateTime.parse(row['created_at'] as String),
+          );
+        })
+        .toList(growable: false);
+  }
+
+  Future<bool> respondToFriendRequest({
+    required String requestId,
+    required bool accept,
+  }) async {
+    final rows = await _supabase
+        .from('friendships')
+        .update({'status': accept ? 'accepted' : 'declined'})
+        .eq('id', requestId)
+        .eq('addressee_id', _currentUserId)
+        .eq('status', 'pending')
+        .select('id');
+    return rows.length == 1;
   }
 
   Future<Map<String, dynamic>?> _lookupByFriendCode(String code) async {
@@ -107,6 +174,7 @@ class FriendService extends _$FriendService {
         .from('users')
         .select()
         .eq('friend_code', code)
+        .order('updated_at', ascending: false)
         .limit(2);
     if (rows.isEmpty) {
       return null;
