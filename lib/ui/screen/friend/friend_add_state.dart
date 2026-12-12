@@ -6,6 +6,7 @@ class FriendAddState {
     this.isLoadingCode = true,
     this.incomingRequests = const [],
     this.isLoadingRequests = true,
+    this.hasRequestLoadError = false,
     this.processingRequestIds = const {},
   });
 
@@ -13,6 +14,7 @@ class FriendAddState {
   final bool isLoadingCode;
   final List<FriendRequest> incomingRequests;
   final bool isLoadingRequests;
+  final bool hasRequestLoadError;
   final Set<String> processingRequestIds;
 
   FriendAddState copyWith({
@@ -20,6 +22,7 @@ class FriendAddState {
     bool? isLoadingCode,
     List<FriendRequest>? incomingRequests,
     bool? isLoadingRequests,
+    bool? hasRequestLoadError,
     Set<String>? processingRequestIds,
   }) {
     return FriendAddState(
@@ -27,8 +30,8 @@ class FriendAddState {
       isLoadingCode: isLoadingCode ?? this.isLoadingCode,
       incomingRequests: incomingRequests ?? this.incomingRequests,
       isLoadingRequests: isLoadingRequests ?? this.isLoadingRequests,
-      processingRequestIds:
-          processingRequestIds ?? this.processingRequestIds,
+      hasRequestLoadError: hasRequestLoadError ?? this.hasRequestLoadError,
+      processingRequestIds: processingRequestIds ?? this.processingRequestIds,
     );
   }
 }

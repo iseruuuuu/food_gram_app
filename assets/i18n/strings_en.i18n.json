@@ -986,7 +986,9 @@
     "requestAccepted": "Friend request accepted",
     "requestDeclined": "Friend request declined",
     "responseFailed": "Failed to update request",
-    "unknownUser": "Unnamed user"
+    "unknownUser": "Unnamed user",
+    "requestLoadFailed": "Failed to load friend requests",
+    "retryLoadRequests": "Retry"
   },
   "firstPostGuide": {
     "tapHint": "Tap to get started!",

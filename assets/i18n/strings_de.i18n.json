@@ -986,7 +986,9 @@
     "requestAccepted": "Freundschaftsanfrage angenommen",
     "requestDeclined": "Freundschaftsanfrage abgelehnt",
     "responseFailed": "Anfrage konnte nicht aktualisiert werden",
-    "unknownUser": "Unbenannter Benutzer"
+    "unknownUser": "Unbenannter Benutzer",
+    "requestLoadFailed": "Freundschaftsanfragen konnten nicht geladen werden",
+    "retryLoadRequests": "Erneut versuchen"
   },
   "firstPostGuide": {
     "tapHint": "Tippe zum Starten!",

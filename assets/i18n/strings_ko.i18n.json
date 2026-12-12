@@ -986,7 +986,9 @@
     "requestAccepted": "친구 신청을 수락했습니다",
     "requestDeclined": "친구 신청을 거절했습니다",
     "responseFailed": "신청을 업데이트하지 못했습니다",
-    "unknownUser": "이름 없는 사용자"
+    "unknownUser": "이름 없는 사용자",
+    "requestLoadFailed": "친구 신청을 불러오지 못했습니다",
+    "retryLoadRequests": "다시 시도"
   },
   "firstPostGuide": {
     "tapHint": "탭해서 시작해요!",

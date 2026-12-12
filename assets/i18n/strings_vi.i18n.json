@@ -986,7 +986,9 @@
     "requestAccepted": "Đã chấp nhận lời mời kết bạn",
     "requestDeclined": "Đã từ chối lời mời kết bạn",
     "responseFailed": "Không thể cập nhật lời mời",
-    "unknownUser": "Người dùng chưa đặt tên"
+    "unknownUser": "Người dùng chưa đặt tên",
+    "requestLoadFailed": "Không tải được lời mời kết bạn",
+    "retryLoadRequests": "Thử lại"
   },
   "firstPostGuide": {
     "tapHint": "Chạm để bắt đầu!",

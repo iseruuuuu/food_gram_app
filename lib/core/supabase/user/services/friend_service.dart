@@ -67,11 +67,13 @@ class FriendService extends _$FriendService {
   }
 
   Future<Map<String, dynamic>?> getFriendshipWith(String targetUserId) async {
+    final userId = _currentUserId;
     final row = await _supabase
         .from('friendships')
         .select('id, requester_id, addressee_id, status')
         .or(
-          'requester_id.eq.$targetUserId,addressee_id.eq.$targetUserId',
+          'and(requester_id.eq.$userId,addressee_id.eq.$targetUserId),'
+          'and(requester_id.eq.$targetUserId,addressee_id.eq.$userId)',
         )
         .maybeSingle();
     return row == null ? null : Map<String, dynamic>.from(row);
@@ -86,10 +88,28 @@ class FriendService extends _$FriendService {
   }
 
   Future<void> resendFriendRequest(String friendshipId) async {
-    await _supabase
+    final rows = await _supabase
         .from('friendships')
         .update({'status': 'pending'})
-        .eq('id', friendshipId);
+        .eq('id', friendshipId)
+        .eq('requester_id', _currentUserId)
+        .eq('status', 'declined')
+        .select('id');
+    if (rows.length != 1) {
+      throw StateError('Failed to resend declined friendship');
+    }
+  }
+
+  /// 拒否した側が、自分が申請者になる形で再申請する。
+  ///
+  /// 役割入れ替えは RLS の列更新制限を超えるため、security definer RPC を使う。
+  Future<void> restartFriendRequestAsRequester({
+    required String targetUserId,
+  }) async {
+    await _supabase.rpc<void>(
+      'restart_declined_friend_request',
+      params: {'target_user_id': targetUserId},
+    );
   }
 
   Future<List<FriendRequest>> getIncomingFriendRequests() async {

@@ -74,8 +74,16 @@ class FriendRepository extends _$FriendRepository {
               ? AddFriendResult.alreadyRequested
               : AddFriendResult.incomingRequest;
         }
-        if (status == 'declined' && requesterId == currentUserId) {
-          await _friendService.resendFriendRequest(friendship['id'] as String);
+        if (status == 'declined') {
+          if (requesterId == currentUserId) {
+            await _friendService.resendFriendRequest(
+              friendship['id'] as String,
+            );
+          } else {
+            await _friendService.restartFriendRequestAsRequester(
+              targetUserId: targetUserId,
+            );
+          }
           return AddFriendResult.success;
         }
         return AddFriendResult.failed;

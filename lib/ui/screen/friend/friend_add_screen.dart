@@ -108,8 +108,8 @@ class FriendAddScreen extends HookConsumerWidget {
                       state.isLoadingCode
                           ? '...'
                           : (state.myFriendCode.isEmpty
-                              ? '-'
-                              : state.myFriendCode),
+                                ? '-'
+                                : state.myFriendCode),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 28,
@@ -212,13 +212,15 @@ class FriendAddScreen extends HookConsumerWidget {
                       ),
                       IconButton(
                         tooltip: t.friend.refreshRequests,
-                        onPressed: state.isLoadingRequests
+                        onPressed:
+                            state.isLoadingRequests ||
+                                state.processingRequestIds.isNotEmpty
                             ? null
                             : () => ref
-                                .read(
-                                  friendAddViewModelProvider().notifier,
-                                )
-                                .refreshIncomingRequests(),
+                                  .read(
+                                    friendAddViewModelProvider().notifier,
+                                  )
+                                  .refreshIncomingRequests(),
                         icon: const Icon(Icons.refresh),
                       ),
                     ],
@@ -229,6 +231,28 @@ class FriendAddScreen extends HookConsumerWidget {
                       child: Padding(
                         padding: EdgeInsets.all(24),
                         child: CircularProgressIndicator(),
+                      ),
+                    )
+                  else if (state.hasRequestLoadError)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Column(
+                        children: [
+                          Text(
+                            t.friend.requestLoadFailed,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: scheme.onSurfaceVariant),
+                          ),
+                          const Gap(12),
+                          TextButton(
+                            onPressed: () => ref
+                                .read(
+                                  friendAddViewModelProvider().notifier,
+                                )
+                                .refreshIncomingRequests(),
+                            child: Text(t.friend.retryLoadRequests),
+                          ),
+                        ],
                       ),
                     )
                   else if (state.incomingRequests.isEmpty)
@@ -243,7 +267,8 @@ class FriendAddScreen extends HookConsumerWidget {
                     )
                   else
                     ...state.incomingRequests.map((request) {
-                      final isProcessing =
+                      final isBusy =
+                          state.isLoadingRequests ||
                           state.processingRequestIds.contains(request.id);
                       return Card(
                         margin: const EdgeInsets.only(bottom: 12),
@@ -270,32 +295,37 @@ class FriendAddScreen extends HookConsumerWidget {
                               ),
                               const Gap(8),
                               TextButton(
-                                onPressed: isProcessing
+                                onPressed: isBusy
                                     ? null
                                     : () => ref
-                                        .read(
-                                          friendAddViewModelProvider().notifier,
-                                        )
-                                        .respondToRequest(
-                                          context,
-                                          requestId: request.id,
-                                          accept: false,
-                                        ),
+                                          .read(
+                                            friendAddViewModelProvider()
+                                                .notifier,
+                                          )
+                                          .respondToRequest(
+                                            context,
+                                            requestId: request.id,
+                                            accept: false,
+                                          ),
                                 child: Text(t.friend.decline),
                               ),
                               FilledButton(
-                                onPressed: isProcessing
+                                onPressed: isBusy
                                     ? null
                                     : () => ref
-                                        .read(
-                                          friendAddViewModelProvider().notifier,
-                                        )
-                                        .respondToRequest(
-                                          context,
-                                          requestId: request.id,
-                                          accept: true,
-                                        ),
-                                child: isProcessing
+                                          .read(
+                                            friendAddViewModelProvider()
+                                                .notifier,
+                                          )
+                                          .respondToRequest(
+                                            context,
+                                            requestId: request.id,
+                                            accept: true,
+                                          ),
+                                child:
+                                    state.processingRequestIds.contains(
+                                      request.id,
+                                    )
                                     ? const SizedBox.square(
                                         dimension: 18,
                                         child: CircularProgressIndicator(

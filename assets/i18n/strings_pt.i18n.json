@@ -986,7 +986,9 @@
     "requestAccepted": "Solicitação de amizade aceita",
     "requestDeclined": "Solicitação de amizade recusada",
     "responseFailed": "Falha ao atualizar a solicitação",
-    "unknownUser": "Usuário sem nome"
+    "unknownUser": "Usuário sem nome",
+    "requestLoadFailed": "Falha ao carregar solicitações",
+    "retryLoadRequests": "Tentar novamente"
   },
   "firstPostGuide": {
     "tapHint": "Toque para começar!",

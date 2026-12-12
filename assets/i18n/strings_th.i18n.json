@@ -986,7 +986,9 @@
     "requestAccepted": "ยอมรับคำขอเป็นเพื่อนแล้ว",
     "requestDeclined": "ปฏิเสธคำขอเป็นเพื่อนแล้ว",
     "responseFailed": "อัปเดตคำขอไม่สำเร็จ",
-    "unknownUser": "ผู้ใช้ไม่มีชื่อ"
+    "unknownUser": "ผู้ใช้ไม่มีชื่อ",
+    "requestLoadFailed": "โหลดคำขอเป็นเพื่อนไม่สำเร็จ",
+    "retryLoadRequests": "ลองอีกครั้ง"
   },
   "firstPostGuide": {
     "tapHint": "แตะเพื่อเริ่มต้น!",

@@ -986,7 +986,9 @@
     "requestAccepted": "フレンド申請を承認しました",
     "requestDeclined": "フレンド申請を拒否しました",
     "responseFailed": "申請の更新に失敗しました",
-    "unknownUser": "名前未設定のユーザー"
+    "unknownUser": "名前未設定のユーザー",
+    "requestLoadFailed": "申請の読み込みに失敗しました",
+    "retryLoadRequests": "再読み込み"
   },
   "firstPostGuide": {
     "tapHint": "タップしてはじめよう！",

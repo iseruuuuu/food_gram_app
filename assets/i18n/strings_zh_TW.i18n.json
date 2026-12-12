@@ -986,7 +986,9 @@
     "requestAccepted": "已接受好友申請",
     "requestDeclined": "已拒絕好友申請",
     "responseFailed": "申請更新失敗",
-    "unknownUser": "未命名使用者"
+    "unknownUser": "未命名使用者",
+    "requestLoadFailed": "好友申請載入失敗",
+    "retryLoadRequests": "重試"
   },
   "firstPostGuide": {
     "tapHint": "點一下開始吧！",
