@@ -150,7 +150,8 @@
     "clearCacheSuccessTitle": "ล้างแคชแล้ว",
     "clearCacheSuccessSubtitle": "ลบข้อมูลชั่วคราว เช่น รูปภาพแล้ว",
     "clearCacheFailureTitle": "ล้างแคชไม่สำเร็จ",
-    "clearCacheFailureSubtitle": "โปรดลองอีกครั้งในภายหลัง"
+    "clearCacheFailureSubtitle": "โปรดลองอีกครั้งในภายหลัง",
+    "homeWidget": "วิดเจ็ตหน้าจอโฮม"
   },
   "post": {
     "foodName": "ชื่ออาหาร",
@@ -1011,5 +1012,20 @@
     "emptyBody": "มื้อที่คุณบันทึกในวันนี้จะแสดงที่นี่",
     "stampHint": "ตราคือมื้อตัวแทนของวันนี้ หากมีหลายมื้อ ให้เลือกมื้อที่ต้องการเปิดจากรายการ",
     "stamp": "ตรา"
+  },
+  "homeWidgetPromo": {
+    "title": "Keep this dish on your Home Screen",
+    "subtitle": "Add a FoodGram widget to see your latest meal at a glance.",
+    "previewLabel": "Widget preview",
+    "howToTitle": "How to add",
+    "iosStep1": "Long-press an empty area on the Home Screen",
+    "iosStep2": "Tap Edit, then Add Widget",
+    "iosStep3": "Search for FoodGram and add Recent Post",
+    "androidStep1": "Long-press an empty area on the Home Screen",
+    "androidStep2": "Tap Widgets and find FoodGram",
+    "androidStep3": "Drag a widget onto the Home Screen",
+    "addToHome": "Add to Home Screen",
+    "gotIt": "Got it",
+    "later": "Maybe later"
   }
 }

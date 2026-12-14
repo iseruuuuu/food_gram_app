@@ -150,7 +150,8 @@
     "clearCacheSuccessTitle": "Caché borrada",
     "clearCacheSuccessSubtitle": "Se eliminaron datos temporales como imágenes",
     "clearCacheFailureTitle": "No se pudo borrar la caché",
-    "clearCacheFailureSubtitle": "Inténtalo de nuevo más tarde"
+    "clearCacheFailureSubtitle": "Inténtalo de nuevo más tarde",
+    "homeWidget": "Widget de inicio"
   },
   "post": {
     "foodName": "Nombre del Alimento",
@@ -1011,5 +1012,20 @@
     "emptyBody": "Las comidas que registres este día aparecerán aquí.",
     "stampHint": "El sello es una comida de este día. Si hay varias, elige la que quieras abrir.",
     "stamp": "Sello"
+  },
+  "homeWidgetPromo": {
+    "title": "Keep this dish on your Home Screen",
+    "subtitle": "Add a FoodGram widget to see your latest meal at a glance.",
+    "previewLabel": "Widget preview",
+    "howToTitle": "How to add",
+    "iosStep1": "Long-press an empty area on the Home Screen",
+    "iosStep2": "Tap Edit, then Add Widget",
+    "iosStep3": "Search for FoodGram and add Recent Post",
+    "androidStep1": "Long-press an empty area on the Home Screen",
+    "androidStep2": "Tap Widgets and find FoodGram",
+    "androidStep3": "Drag a widget onto the Home Screen",
+    "addToHome": "Add to Home Screen",
+    "gotIt": "Got it",
+    "later": "Maybe later"
   }
 }

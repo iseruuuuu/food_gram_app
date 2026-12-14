@@ -150,7 +150,8 @@
     "clearCacheSuccessTitle": "Cache vidé",
     "clearCacheSuccessSubtitle": "Les données temporaires telles que les images ont été supprimées",
     "clearCacheFailureTitle": "Échec de la suppression du cache",
-    "clearCacheFailureSubtitle": "Veuillez réessayer plus tard"
+    "clearCacheFailureSubtitle": "Veuillez réessayer plus tard",
+    "homeWidget": "Widget d'écran d'accueil"
   },
   "post": {
     "foodName": "Nom du plat",
@@ -1011,5 +1012,20 @@
     "emptyBody": "Les repas enregistrés ce jour-là s’affichent ici.",
     "stampHint": "Le tampon représente un repas de ce jour. S’il y en a plusieurs, choisissez celui à ouvrir.",
     "stamp": "Tampon"
+  },
+  "homeWidgetPromo": {
+    "title": "Keep this dish on your Home Screen",
+    "subtitle": "Add a FoodGram widget to see your latest meal at a glance.",
+    "previewLabel": "Widget preview",
+    "howToTitle": "How to add",
+    "iosStep1": "Long-press an empty area on the Home Screen",
+    "iosStep2": "Tap Edit, then Add Widget",
+    "iosStep3": "Search for FoodGram and add Recent Post",
+    "androidStep1": "Long-press an empty area on the Home Screen",
+    "androidStep2": "Tap Widgets and find FoodGram",
+    "androidStep3": "Drag a widget onto the Home Screen",
+    "addToHome": "Add to Home Screen",
+    "gotIt": "Got it",
+    "later": "Maybe later"
   }
 }

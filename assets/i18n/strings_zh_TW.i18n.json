@@ -150,7 +150,8 @@
     "clearCacheSuccessTitle": "已清除快取",
     "clearCacheSuccessSubtitle": "已刪除圖片等暫存資料",
     "clearCacheFailureTitle": "清除快取失敗",
-    "clearCacheFailureSubtitle": "請稍後再試"
+    "clearCacheFailureSubtitle": "請稍後再試",
+    "homeWidget": "主畫面小工具"
   },
   "post": {
     "foodName": "食物名稱",
@@ -1011,5 +1012,20 @@
     "emptyBody": "你在這一天記錄的用餐會顯示在這裡。",
     "stampHint": "印章是這一天的代表性用餐。有多筆時，請從列表中選擇要開啟的紀錄。",
     "stamp": "印章"
+  },
+  "homeWidgetPromo": {
+    "title": "Keep this dish on your Home Screen",
+    "subtitle": "Add a FoodGram widget to see your latest meal at a glance.",
+    "previewLabel": "Widget preview",
+    "howToTitle": "How to add",
+    "iosStep1": "Long-press an empty area on the Home Screen",
+    "iosStep2": "Tap Edit, then Add Widget",
+    "iosStep3": "Search for FoodGram and add Recent Post",
+    "androidStep1": "Long-press an empty area on the Home Screen",
+    "androidStep2": "Tap Widgets and find FoodGram",
+    "androidStep3": "Drag a widget onto the Home Screen",
+    "addToHome": "Add to Home Screen",
+    "gotIt": "Got it",
+    "later": "Maybe later"
   }
 }

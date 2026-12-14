@@ -150,7 +150,8 @@
     "clearCacheSuccessTitle": "Đã xóa bộ nhớ đệm",
     "clearCacheSuccessSubtitle": "Đã xóa dữ liệu tạm như hình ảnh",
     "clearCacheFailureTitle": "Xóa bộ nhớ đệm thất bại",
-    "clearCacheFailureSubtitle": "Vui lòng thử lại sau"
+    "clearCacheFailureSubtitle": "Vui lòng thử lại sau",
+    "homeWidget": "Widget màn hình chính"
   },
   "post": {
     "foodName": "Tên món ăn",
@@ -1011,5 +1012,20 @@
     "emptyBody": "Các bữa bạn ghi lại trong ngày này sẽ hiện ở đây.",
     "stampHint": "Dấu là một bữa đại diện của ngày. Nếu có nhiều bữa, hãy chọn bữa muốn mở trong danh sách.",
     "stamp": "Dấu"
+  },
+  "homeWidgetPromo": {
+    "title": "Keep this dish on your Home Screen",
+    "subtitle": "Add a FoodGram widget to see your latest meal at a glance.",
+    "previewLabel": "Widget preview",
+    "howToTitle": "How to add",
+    "iosStep1": "Long-press an empty area on the Home Screen",
+    "iosStep2": "Tap Edit, then Add Widget",
+    "iosStep3": "Search for FoodGram and add Recent Post",
+    "androidStep1": "Long-press an empty area on the Home Screen",
+    "androidStep2": "Tap Widgets and find FoodGram",
+    "androidStep3": "Drag a widget onto the Home Screen",
+    "addToHome": "Add to Home Screen",
+    "gotIt": "Got it",
+    "later": "Maybe later"
   }
 }
