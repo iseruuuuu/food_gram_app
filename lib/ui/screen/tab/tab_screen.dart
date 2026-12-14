@@ -8,6 +8,7 @@ import 'package:food_gram_app/core/admob/tracking/ad_tracking_permission.dart';
 import 'package:food_gram_app/core/analytics/analytics_event.dart';
 import 'package:food_gram_app/core/analytics/firebase_analytics_service.dart';
 import 'package:food_gram_app/core/guide/first_post_guide_gate.dart';
+import 'package:food_gram_app/core/guide/home_widget_promo_gate.dart';
 import 'package:food_gram_app/core/local/force_update_checker.dart';
 import 'package:food_gram_app/core/model/posts.dart';
 import 'package:food_gram_app/core/notification/notification_initializer.dart';
@@ -31,6 +32,7 @@ import 'package:food_gram_app/ui/component/common/keep_alive_page_view.dart';
 import 'package:food_gram_app/ui/component/dialog/app_level_up_dialog.dart';
 import 'package:food_gram_app/ui/component/guide/first_post_guide_overlay.dart';
 import 'package:food_gram_app/ui/component/guide/first_post_success_dialog.dart';
+import 'package:food_gram_app/ui/component/guide/home_widget_promo_sheet.dart';
 import 'package:food_gram_app/ui/screen/tab/tab_state.dart';
 import 'package:food_gram_app/ui/screen/tab/tab_view_model.dart';
 import 'package:gap/gap.dart';
@@ -260,6 +262,10 @@ class TabScreen extends HookConsumerWidget {
           }
       }
 
+      // ウィジェット訴求用の投稿カウント（初回も含む。2投稿目で出すため）
+      final shouldShowWidgetPromo =
+          await registerPostAndShouldShowHomeWidgetPromo();
+
       // 初回投稿完了ガイド（ストリーク等のあとに Tab へ戻ってから表示）
       if (isFirstPost && context.mounted) {
         final shouldShow = await shouldShowFirstPostSuccessGuide(
@@ -316,6 +322,28 @@ class TabScreen extends HookConsumerWidget {
               name: AnalyticsEvent.firstPostSuccessGuideLater,
             );
         }
+        return;
+      }
+
+      // 2投稿目（および30日明け後の2投稿目）でホームウィジェット訴求
+      if (shouldShowWidgetPromo && context.mounted) {
+        ref.invalidate(myPostStreamProvider);
+        Posts? latestPost;
+        try {
+          final posts = await ref.read(myPostStreamProvider.future);
+          latestPost = posts.isEmpty ? null : posts.last;
+        } on Object {
+          // プレビューなしでも案内は出す
+        }
+        if (!context.mounted) {
+          return;
+        }
+        await showHomeWidgetPromoSheet(
+          context: context,
+          ref: ref,
+          source: HomeWidgetPromoSource.afterPost,
+          post: latestPost,
+        );
       }
     }
 
