@@ -23,6 +23,10 @@ abstract final class AnalyticsEvent {
       'first_post_success_guide_album';
   static const firstPostSuccessGuideLater =
       'first_post_success_guide_later';
+  static const homeWidgetPromoShow = 'home_widget_promo_show';
+  static const homeWidgetPromoLater = 'home_widget_promo_later';
+  static const homeWidgetPromoPin = 'home_widget_promo_pin';
+  static const homeWidgetPromoHowTo = 'home_widget_promo_how_to';
 
   // --- タイムライン (Food) ---
   static const timelineOpen = 'timeline_open';

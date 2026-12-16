@@ -150,7 +150,8 @@
     "clearCacheSuccessTitle": "キャッシュを削除しました",
     "clearCacheSuccessSubtitle": "画像など一時データを削除しました",
     "clearCacheFailureTitle": "キャッシュの削除に失敗しました",
-    "clearCacheFailureSubtitle": "時間をおいて再度お試しください"
+    "clearCacheFailureSubtitle": "時間をおいて再度お試しください",
+    "homeWidget": "ホーム画面ウィジェット"
   },
   "post": {
     "foodName": "食べたもの",
@@ -1011,5 +1012,22 @@
     "emptyBody": "この日に記録した食事がここに表示されます。",
     "stampHint": "スタンプは、この日の代表の1件です。複数あるときは、一覧から開けたい食事を選べます。",
     "stamp": "スタンプ"
+  },
+  "homeWidgetPromo": {
+    "title": "今の一皿をホーム画面に残そう",
+    "subtitle": "FoodGramのウィジェットを追加すると、最新の食事がひと目で見られます。",
+    "androidTitle": "FoodGramウィジェットをホーム画面に追加",
+    "androidSubtitle": "ショートカットウィジェットを置くと、ワンタップでアプリを開けます。",
+    "previewLabel": "ウィジェットのイメージ",
+    "howToTitle": "追加方法",
+    "iosStep1": "ホーム画面の空きスペースを長押し",
+    "iosStep2": "「＋」をタップ",
+    "iosStep3": "FoodGramを探して「最近の投稿」を追加",
+    "androidStep1": "ホーム画面の空きスペースを長押し",
+    "androidStep2": "「ウィジェット」から FoodGram を探す",
+    "androidStep3": "ウィジェットをホーム画面に置く",
+    "addToHome": "ホーム画面に追加",
+    "gotIt": "わかった",
+    "later": "あとで"
   }
 }

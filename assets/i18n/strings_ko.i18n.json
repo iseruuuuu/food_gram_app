@@ -150,7 +150,8 @@
     "clearCacheSuccessTitle": "캐시를 삭제했습니다",
     "clearCacheSuccessSubtitle": "이미지 등 임시 데이터를 삭제했습니다",
     "clearCacheFailureTitle": "캐시 삭제에 실패했습니다",
-    "clearCacheFailureSubtitle": "잠시 후 다시 시도해 주세요"
+    "clearCacheFailureSubtitle": "잠시 후 다시 시도해 주세요",
+    "homeWidget": "홈 화면 위젯"
   },
   "post": {
     "foodName": "음식 이름",
@@ -1011,5 +1012,22 @@
     "emptyBody": "이 날짜에 기록한 식사가 여기에 표시됩니다.",
     "stampHint": "스탬프는 그날의 대표 식사 1개입니다. 여러 개면 목록에서 열고 싶은 식사를 고르세요.",
     "stamp": "스탬프"
+  },
+  "homeWidgetPromo": {
+    "title": "이 식사를 홈 화면에 남겨 보세요",
+    "subtitle": "FoodGram 위젯을 추가하면 최근 식사를 한눈에 볼 수 있어요.",
+    "androidTitle": "FoodGram 위젯을 홈 화면에 추가",
+    "androidSubtitle": "바로가기 위젯을 두면 한 번 탭으로 앱을 열 수 있어요.",
+    "previewLabel": "위젯 미리보기",
+    "howToTitle": "추가 방법",
+    "iosStep1": "홈 화면의 빈 공간을 길게 누르기",
+    "iosStep2": "+ 버튼을 탭",
+    "iosStep3": "FoodGram을 찾아 Latest Post 추가",
+    "androidStep1": "홈 화면의 빈 공간을 길게 누르기",
+    "androidStep2": "위젯에서 FoodGram 찾기",
+    "androidStep3": "위젯을 홈 화면으로 끌어다 놓기",
+    "addToHome": "홈 화면에 추가",
+    "gotIt": "확인",
+    "later": "나중에"
   }
 }

@@ -30,6 +30,8 @@ enum PreferenceKey {
   wantToGoList,
   hasSeenFirstPostGuide,
   hasSeenFirstPostSuccessGuide,
+  homeWidgetPromoCyclePostCount,
+  homeWidgetPromoSuppressUntil,
   restaurantSearchHistory,
   postRankHistory,
   likeNotificationsSeenAt,

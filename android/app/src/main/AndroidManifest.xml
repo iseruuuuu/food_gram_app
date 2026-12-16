@@ -61,7 +61,7 @@
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
         <receiver
-            android:name="MyAppWidgetProvider"
+            android:name="com.food_gram_app.MyAppWidgetProvider"
             android:exported="false">
             <intent-filter>
                 <action
@@ -77,7 +77,7 @@
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
         <receiver
-            android:name="MyAppWidgetProvider2"
+            android:name="com.food_gram_app.MyAppWidgetProvider2"
             android:exported="false">
             <intent-filter>
                 <action
@@ -93,7 +93,7 @@
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
         <receiver
-            android:name="MyAppWidgetProvider3"
+            android:name="com.food_gram_app.MyAppWidgetProvider3"
             android:exported="false">
             <intent-filter>
                 <action
@@ -109,7 +109,7 @@
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
         <receiver
-            android:name="MyAppWidgetProvider4"
+            android:name="com.food_gram_app.MyAppWidgetProvider4"
             android:exported="false">
             <intent-filter>
                 <action
