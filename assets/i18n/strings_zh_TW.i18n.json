@@ -1014,18 +1014,20 @@
     "stamp": "印章"
   },
   "homeWidgetPromo": {
-    "title": "Keep this dish on your Home Screen",
-    "subtitle": "Add a FoodGram widget to see your latest meal at a glance.",
-    "previewLabel": "Widget preview",
-    "howToTitle": "How to add",
-    "iosStep1": "Long-press an empty area on the Home Screen",
-    "iosStep2": "Tap Edit, then Add Widget",
-    "iosStep3": "Search for FoodGram and add Recent Post",
-    "androidStep1": "Long-press an empty area on the Home Screen",
-    "androidStep2": "Tap Widgets and find FoodGram",
-    "androidStep3": "Drag a widget onto the Home Screen",
-    "addToHome": "Add to Home Screen",
-    "gotIt": "Got it",
-    "later": "Maybe later"
+    "title": "把這道菜留在主畫面",
+    "subtitle": "加入 FoodGram 小工具，一眼看到最新一餐。",
+    "androidTitle": "將 FoodGram 小工具加到主畫面",
+    "androidSubtitle": "放置捷徑小工具後，點一下即可開啟 App。",
+    "previewLabel": "小工具預覽",
+    "howToTitle": "加入方法",
+    "iosStep1": "長按主畫面空白處",
+    "iosStep2": "點一下 + 按鈕",
+    "iosStep3": "搜尋 FoodGram 並加入 Latest Post",
+    "androidStep1": "長按主畫面空白處",
+    "androidStep2": "在小工具中找到 FoodGram",
+    "androidStep3": "將小工具拖到主畫面",
+    "addToHome": "加到主畫面",
+    "gotIt": "知道了",
+    "later": "稍後"
   }
 }

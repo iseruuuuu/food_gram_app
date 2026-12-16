@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:food_gram_app/core/home_widget/calendar_home_widget_sync.dart';
 import 'package:food_gram_app/core/home_widget/map_stats_home_widget_sync.dart';
 import 'package:food_gram_app/core/home_widget/recent_post_home_widget_sync.dart';
@@ -8,8 +9,41 @@ import 'package:logger/logger.dart';
 
 final _log = Logger();
 
-/// Android でピン提案するウィジェット（マニフェストの小・Share）。
-const androidPinWidgetName = 'MyAppWidgetProvider';
+/// Gradle `namespace` 上のクラス名。applicationId が異なってもこちらを使う。
+const androidWidgetNamespace = 'com.food_gram_app';
+
+/// ピン提案する Share ウィジェット（完全修飾名）。
+const androidPinQualifiedClassName =
+    '$androidWidgetNamespace.MyAppWidgetProvider';
+
+const _androidWidgetClassNames = {
+  '$androidWidgetNamespace.MyAppWidgetProvider',
+  '$androidWidgetNamespace.MyAppWidgetProvider2',
+  '$androidWidgetNamespace.MyAppWidgetProvider3',
+  '$androidWidgetNamespace.MyAppWidgetProvider4',
+};
+
+/// この端末でホームウィジェット訴求が可能か（iOS は拡張が 17+）。
+Future<bool> isHomeWidgetPromoSupportedOnThisOs() async {
+  if (Platform.isAndroid) {
+    return true;
+  }
+  if (!Platform.isIOS) {
+    return false;
+  }
+  try {
+    final info = await DeviceInfoPlugin().iosInfo;
+    final major = int.tryParse(info.systemVersion.split('.').first) ?? 0;
+    return major >= 17;
+  } on Object catch (error, stackTrace) {
+    _log.w(
+      'isHomeWidgetPromoSupportedOnThisOs failed',
+      error: error,
+      stackTrace: stackTrace,
+    );
+    return false;
+  }
+}
 
 /// FoodGram のホームウィジェットが1つでもホームにあるか。
 Future<bool> hasAnyFoodGramHomeWidgetInstalled() async {
@@ -29,10 +63,14 @@ Future<bool> hasAnyFoodGramHomeWidgetInstalled() async {
         return kind != null && kinds.contains(kind);
       });
     }
-    // Android はアプリ配下のインスタンスがあれば追加済みとみなす。
-    return widgets.any(
-      (w) => (w.androidClassName ?? '').contains('MyAppWidgetProvider'),
-    );
+    return widgets.any((w) {
+      final className = w.androidClassName ?? '';
+      return _androidWidgetClassNames.contains(className) ||
+          className.endsWith('.MyAppWidgetProvider') ||
+          className.endsWith('.MyAppWidgetProvider2') ||
+          className.endsWith('.MyAppWidgetProvider3') ||
+          className.endsWith('.MyAppWidgetProvider4');
+    });
   } on Object catch (error, stackTrace) {
     _log.w(
       'hasAnyFoodGramHomeWidgetInstalled failed',
@@ -61,6 +99,8 @@ Future<bool> isAndroidHomeWidgetPinSupported() async {
 }
 
 /// Android ランチャーへウィジェット追加を依頼する。失敗時は false。
+///
+/// applicationId が namespace と違っても動くよう、完全修飾名を渡す。
 Future<bool> requestPinFoodGramHomeWidget() async {
   if (!Platform.isAndroid) {
     return false;
@@ -70,7 +110,9 @@ Future<bool> requestPinFoodGramHomeWidget() async {
     if (!supported) {
       return false;
     }
-    await HomeWidget.requestPinWidget(androidName: androidPinWidgetName);
+    await HomeWidget.requestPinWidget(
+      qualifiedAndroidName: androidPinQualifiedClassName,
+    );
     return true;
   } on Object catch (error, stackTrace) {
     _log.w(

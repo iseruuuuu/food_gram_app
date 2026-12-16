@@ -68,7 +68,11 @@ Future<void> showHomeWidgetPromoSheet({
               name: AnalyticsEvent.homeWidgetPromoPin,
               parameters: {AnalyticsParam.source: source.name},
             );
-            await requestPinFoodGramHomeWidget();
+            final pinned = await requestPinFoodGramHomeWidget();
+            if (!pinned) {
+              // 失敗時は閉じず、30日抑制もしない。
+              return;
+            }
             if (sheetContext.mounted) {
               Navigator.of(sheetContext).pop();
             }
@@ -86,7 +90,7 @@ Future<void> showHomeWidgetPromoSheet({
     },
   );
 
-  // スワイプ閉じ含む。自動訴求のときだけ30日抑制を開始する。
+  // スワイプ閉じ含む。pin失敗で開いたままならここには来ない。
   if (source == HomeWidgetPromoSource.afterPost) {
     await markHomeWidgetPromoCycleClosed();
   }
@@ -113,10 +117,12 @@ class _HomeWidgetPromoSheet extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
+    final showMealPreview = post != null && !Platform.isAndroid;
 
     String? imageUrl;
     final storageKey = post?.firstFoodImage ?? '';
-    if (storageKey.isNotEmpty) {
+    if (showMealPreview && storageKey.isNotEmpty) {
       imageUrl = ref
           .read(supabaseProvider)
           .storage
@@ -130,6 +136,13 @@ class _HomeWidgetPromoSheet extends ConsumerWidget {
         ? DateFormat.yMd(localeTag).format(post!.createdAt.toLocal())
         : '';
 
+    final title = Platform.isAndroid
+        ? t.homeWidgetPromo.androidTitle
+        : t.homeWidgetPromo.title;
+    final subtitle = Platform.isAndroid
+        ? t.homeWidgetPromo.androidSubtitle
+        : t.homeWidgetPromo.subtitle;
+
     final steps = Platform.isIOS
         ? [
             t.homeWidgetPromo.iosStep1,
@@ -142,212 +155,215 @@ class _HomeWidgetPromoSheet extends ConsumerWidget {
             t.homeWidgetPromo.androidStep3,
           ];
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + bottomInset),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: colorScheme.onSurface.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(2),
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colorScheme.onSurface.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
-          const Gap(16),
-          const Icon(
-            CupertinoIcons.square_grid_2x2,
-            size: 36,
-            color: AppTheme.primaryOrange,
-          ),
-          const Gap(12),
-          Text(
-            t.homeWidgetPromo.title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: colorScheme.onSurface,
-            ),
-          ),
-          const Gap(8),
-          Text(
-            t.homeWidgetPromo.subtitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.4,
-              color: colorScheme.onSurface.withValues(alpha: 0.7),
-            ),
-          ),
-          if (post != null) ...[
             const Gap(16),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? colorScheme.surfaceContainerHighest
-                    : const Color(0xFFF7F7F7),
-                borderRadius: BorderRadius.circular(14),
+            const Icon(
+              CupertinoIcons.square_grid_2x2,
+              size: 36,
+              color: AppTheme.primaryOrange,
+            ),
+            const Gap(12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onSurface,
               ),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: SizedBox(
-                      width: 64,
-                      height: 64,
-                      child: imageUrl == null || imageUrl.isEmpty
-                          ? ColoredBox(
-                              color: isDark
-                                  ? Colors.grey.shade800
-                                  : Colors.grey.shade200,
-                            )
-                          : CachedNetworkImage(
-                              imageUrl: imageUrl,
-                              fit: BoxFit.cover,
-                              errorWidget: (context, url, error) {
-                                return Image.asset(
-                                  isDark
-                                      ? Assets.image.emptyDark.path
-                                      : Assets.image.empty.path,
-                                  fit: BoxFit.cover,
-                                );
-                              },
-                            ),
+            ),
+            const Gap(8),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: colorScheme.onSurface.withValues(alpha: 0.7),
+              ),
+            ),
+            if (showMealPreview) ...[
+              const Gap(16),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? colorScheme.surfaceContainerHighest
+                      : const Color(0xFFF7F7F7),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: imageUrl == null || imageUrl.isEmpty
+                            ? ColoredBox(
+                                color: isDark
+                                    ? Colors.grey.shade800
+                                    : Colors.grey.shade200,
+                              )
+                            : CachedNetworkImage(
+                                imageUrl: imageUrl,
+                                fit: BoxFit.cover,
+                                errorWidget: (context, url, error) {
+                                  return Image.asset(
+                                    isDark
+                                        ? Assets.image.emptyDark.path
+                                        : Assets.image.empty.path,
+                                    fit: BoxFit.cover,
+                                  );
+                                },
+                              ),
+                      ),
                     ),
-                  ),
-                  const Gap(12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          t.homeWidgetPromo.previewLabel,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.primaryOrange,
+                    const Gap(12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t.homeWidgetPromo.previewLabel,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.primaryOrange,
+                            ),
                           ),
-                        ),
-                        const Gap(4),
-                        Text(
-                          restaurant.isEmpty
-                              ? post!.localizedDisplayTitle(t)
-                              : restaurant,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                        if (dateLabel.isNotEmpty) ...[
                           const Gap(4),
                           Text(
-                            dateLabel,
+                            restaurant.isEmpty
+                                ? post!.localizedDisplayTitle(t)
+                                : restaurant,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 12,
-                              color: colorScheme.onSurface
-                                  .withValues(alpha: 0.55),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: colorScheme.onSurface,
                             ),
                           ),
+                          if (dateLabel.isNotEmpty) ...[
+                            const Gap(4),
+                            Text(
+                              dateLabel,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: colorScheme.onSurface
+                                    .withValues(alpha: 0.55),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const Gap(16),
+            Text(
+              t.homeWidgetPromo.howToTitle,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurface,
+              ),
+            ),
+            const Gap(8),
+            for (var i = 0; i < steps.length; i++) ...[
+              if (i > 0) const Gap(6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryOrange.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '${i + 1}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryOrange,
+                      ),
+                    ),
+                  ),
+                  const Gap(10),
+                  Expanded(
+                    child: Text(
+                      steps[i],
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.35,
+                        color: colorScheme.onSurface.withValues(alpha: 0.8),
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
-          const Gap(16),
-          Text(
-            t.homeWidgetPromo.howToTitle,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: colorScheme.onSurface,
-            ),
-          ),
-          const Gap(8),
-          for (var i = 0; i < steps.length; i++) ...[
-            if (i > 0) const Gap(6),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 22,
-                  height: 22,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryOrange.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    '${i + 1}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryOrange,
-                    ),
-                  ),
+            ],
+            const Gap(20),
+            FilledButton(
+              onPressed: onPrimary,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.primaryOrange,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                const Gap(10),
-                Expanded(
-                  child: Text(
-                    steps[i],
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.35,
-                      color: colorScheme.onSurface.withValues(alpha: 0.8),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          const Gap(20),
-          FilledButton(
-            onPressed: onPrimary,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.primaryOrange,
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
               ),
-            ),
-            child: Text(
-              pinSupported
-                  ? t.homeWidgetPromo.addToHome
-                  : t.homeWidgetPromo.gotIt,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          if (source == HomeWidgetPromoSource.afterPost) ...[
-            const Gap(4),
-            TextButton(
-              onPressed: onLater,
               child: Text(
-                t.homeWidgetPromo.later,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: colorScheme.onSurface.withValues(alpha: 0.55),
+                pinSupported
+                    ? t.homeWidgetPromo.addToHome
+                    : t.homeWidgetPromo.gotIt,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
-          ] else ...[
-            const Gap(8),
+            if (source == HomeWidgetPromoSource.afterPost) ...[
+              const Gap(4),
+              TextButton(
+                onPressed: onLater,
+                child: Text(
+                  t.homeWidgetPromo.later,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: colorScheme.onSurface.withValues(alpha: 0.55),
+                  ),
+                ),
+              ),
+            ] else ...[
+              const Gap(8),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

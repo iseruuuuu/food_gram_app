@@ -1014,18 +1014,20 @@
     "stamp": "스탬프"
   },
   "homeWidgetPromo": {
-    "title": "Keep this dish on your Home Screen",
-    "subtitle": "Add a FoodGram widget to see your latest meal at a glance.",
-    "previewLabel": "Widget preview",
-    "howToTitle": "How to add",
-    "iosStep1": "Long-press an empty area on the Home Screen",
-    "iosStep2": "Tap Edit, then Add Widget",
-    "iosStep3": "Search for FoodGram and add Recent Post",
-    "androidStep1": "Long-press an empty area on the Home Screen",
-    "androidStep2": "Tap Widgets and find FoodGram",
-    "androidStep3": "Drag a widget onto the Home Screen",
-    "addToHome": "Add to Home Screen",
-    "gotIt": "Got it",
-    "later": "Maybe later"
+    "title": "이 식사를 홈 화면에 남겨 보세요",
+    "subtitle": "FoodGram 위젯을 추가하면 최근 식사를 한눈에 볼 수 있어요.",
+    "androidTitle": "FoodGram 위젯을 홈 화면에 추가",
+    "androidSubtitle": "바로가기 위젯을 두면 한 번 탭으로 앱을 열 수 있어요.",
+    "previewLabel": "위젯 미리보기",
+    "howToTitle": "추가 방법",
+    "iosStep1": "홈 화면의 빈 공간을 길게 누르기",
+    "iosStep2": "+ 버튼을 탭",
+    "iosStep3": "FoodGram을 찾아 Latest Post 추가",
+    "androidStep1": "홈 화면의 빈 공간을 길게 누르기",
+    "androidStep2": "위젯에서 FoodGram 찾기",
+    "androidStep3": "위젯을 홈 화면으로 끌어다 놓기",
+    "addToHome": "홈 화면에 추가",
+    "gotIt": "확인",
+    "later": "나중에"
   }
 }

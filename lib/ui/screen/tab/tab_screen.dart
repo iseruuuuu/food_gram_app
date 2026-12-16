@@ -330,10 +330,13 @@ class TabScreen extends HookConsumerWidget {
         ref.invalidate(myPostStreamProvider);
         Posts? latestPost;
         try {
-          final posts = await ref.read(myPostStreamProvider.future);
-          latestPost = posts.isEmpty ? null : posts.last;
+          final posts = await ref
+              .read(myPostStreamProvider.future)
+              .timeout(const Duration(seconds: 2));
+          // created_at 降順のため最新は先頭。
+          latestPost = posts.isEmpty ? null : posts.first;
         } on Object {
-          // プレビューなしでも案内は出す
+          // 接続失敗時もプレビューなしで案内は出す
         }
         if (!context.mounted) {
           return;

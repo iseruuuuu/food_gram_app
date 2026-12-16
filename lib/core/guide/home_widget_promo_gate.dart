@@ -11,6 +11,7 @@ const _postsRequiredInCycle = 2;
 /// 投稿成功時に呼び、自動訴求を出すべきか判定する。
 ///
 /// ルール:
+/// - iOS 17 未満では出さない・カウントもしない（ウィジェット拡張が 17+）
 /// - ウィジェット未追加のときだけ対象
 /// - 抑制中（前回表示から30日以内）は出さない・カウントもしない
 /// - 抑制が明けたら投稿を数え、**2投稿目**で出す
@@ -20,6 +21,10 @@ Future<bool> registerPostAndShouldShowHomeWidgetPromo({
 }) async {
   if (debugForceHomeWidgetPromo) {
     return true;
+  }
+
+  if (!await isHomeWidgetPromoSupportedOnThisOs()) {
+    return false;
   }
 
   if (await hasAnyFoodGramHomeWidgetInstalled()) {

@@ -1016,10 +1016,12 @@
   "homeWidgetPromo": {
     "title": "今の一皿をホーム画面に残そう",
     "subtitle": "FoodGramのウィジェットを追加すると、最新の食事がひと目で見られます。",
+    "androidTitle": "FoodGramウィジェットをホーム画面に追加",
+    "androidSubtitle": "ショートカットウィジェットを置くと、ワンタップでアプリを開けます。",
     "previewLabel": "ウィジェットのイメージ",
     "howToTitle": "追加方法",
     "iosStep1": "ホーム画面の空きスペースを長押し",
-    "iosStep2": "「編集」→「ウィジェットを追加」をタップ",
+    "iosStep2": "「＋」をタップ",
     "iosStep3": "FoodGramを探して「最近の投稿」を追加",
     "androidStep1": "ホーム画面の空きスペースを長押し",
     "androidStep2": "「ウィジェット」から FoodGram を探す",
