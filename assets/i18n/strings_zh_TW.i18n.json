@@ -380,6 +380,16 @@
     "viewDetails": "查看詳情",
     "otherPosts": "其他貼文",
     "reviewList": "口碑評價",
+    "reviewCount": {
+      "one": "$n則",
+      "other": "$n則"
+    },
+    "ratingCount": {
+      "one": "$n則評分",
+      "other": "$n則評分"
+    },
+    "location": "地點",
+    "viewOnMap": "在地圖中查看",
     "error": "發生錯誤"
   },
   "tab": {

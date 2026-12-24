@@ -380,6 +380,16 @@
     "viewDetails": "ดูรายละเอียด",
     "otherPosts": "โพสต์อื่นๆ",
     "reviewList": "รีวิว",
+    "reviewCount": {
+      "one": "$n รายการ",
+      "other": "$n รายการ"
+    },
+    "ratingCount": {
+      "one": "$n คะแนน",
+      "other": "$n คะแนน"
+    },
+    "location": "สถานที่",
+    "viewOnMap": "ดูบนแผนที่",
     "error": "เกิดข้อผิดพลาด"
   },
   "tab": {

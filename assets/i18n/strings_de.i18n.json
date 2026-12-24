@@ -380,6 +380,16 @@
     "viewDetails": "Details anzeigen",
     "otherPosts": "Andere Beiträge",
     "reviewList": "Bewertungen",
+    "reviewCount": {
+      "one": "$n Bewertung",
+      "other": "$n Bewertungen"
+    },
+    "ratingCount": {
+      "one": "$n Bewertung",
+      "other": "$n Bewertungen"
+    },
+    "location": "Ort",
+    "viewOnMap": "Auf Karte anzeigen",
     "error": "Ein Fehler ist aufgetreten"
   },
   "tab": {

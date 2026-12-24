@@ -380,6 +380,16 @@
     "viewDetails": "View Details",
     "otherPosts": "Other Posts",
     "reviewList": "Reviews",
+    "reviewCount": {
+      "one": "$n review",
+      "other": "$n reviews"
+    },
+    "ratingCount": {
+      "one": "$n rating",
+      "other": "$n ratings"
+    },
+    "location": "Location",
+    "viewOnMap": "View on map",
     "error": "An error occurred"
   },
   "tab": {

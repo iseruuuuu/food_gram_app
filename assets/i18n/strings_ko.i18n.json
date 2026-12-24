@@ -380,6 +380,16 @@
     "viewDetails": "자세히 보기",
     "otherPosts": "다른 게시물",
     "reviewList": "리뷰",
+    "reviewCount": {
+      "one": "$n개",
+      "other": "$n개"
+    },
+    "ratingCount": {
+      "one": "평가 $n개",
+      "other": "평가 $n개"
+    },
+    "location": "장소",
+    "viewOnMap": "지도에서 보기",
     "error": "오류가 발생했습니다"
   },
   "tab": {
