@@ -380,6 +380,16 @@
     "viewDetails": "Ver Detalhes",
     "otherPosts": "Outras Publicações",
     "reviewList": "Avaliações",
+    "reviewCount": {
+      "one": "$n avaliação",
+      "other": "$n avaliações"
+    },
+    "ratingCount": {
+      "one": "$n classificação",
+      "other": "$n classificações"
+    },
+    "location": "Local",
+    "viewOnMap": "Ver no mapa",
     "error": "Ocorreu um erro"
   },
   "tab": {

@@ -28,27 +28,48 @@ Future<PaginationList<Restaurant>> googleRestaurantServices(
   return restaurants;
 }
 
-Future<List<Restaurant>> _search(Ref ref, String keyword) async {
+/// 指定座標の近くで店名検索する。住所取得など、現在地以外を使うときに使う。
+Future<List<Restaurant>> searchGoogleRestaurantsNear({
+  required Ref ref,
+  required String keyword,
+  required double lat,
+  required double lng,
+}) {
+  final trimmed = keyword.trim();
+  if (trimmed.isEmpty) {
+    return Future.value(<Restaurant>[]);
+  }
+  return _search(ref, trimmed, location: '$lat,$lng');
+}
+
+Future<List<Restaurant>> _search(
+  Ref ref,
+  String keyword, {
+  String? location,
+}) async {
   final logger = Logger();
   // await 前に依存を確保（UnmountedRefException 対策）
   final supabase = ref.read(supabaseProvider);
   try {
-    String? location;
-    try {
-      final currentLocation = await ref.read(locationProvider.future);
-      if (!ref.mounted) {
-        return <Restaurant>[];
+    var resolvedLocation = location;
+    if (resolvedLocation == null) {
+      try {
+        final currentLocation = await ref.read(locationProvider.future);
+        if (!ref.mounted) {
+          return <Restaurant>[];
+        }
+        resolvedLocation =
+            '${currentLocation.latitude},${currentLocation.longitude}';
+      } on Object catch (e) {
+        logger.w('Google location fetch failed, fallback without location: $e');
       }
-      location = '${currentLocation.latitude},${currentLocation.longitude}';
-    } on Object catch (e) {
-      logger.w('Google location fetch failed, fallback without location: $e');
     }
     final response = await supabase.functions.invoke(
       'Google-Place-Restaurant-Search-',
       body: {
         'query': keyword,
         'language': googlePlacesLanguageCode(),
-        'location': ?location,
+        'location': ?resolvedLocation,
         // 端末別キー利用のため、Edge側で分岐できるようにplatformを送る
         'platform': Platform.isIOS ? 'ios' : 'android',
       },

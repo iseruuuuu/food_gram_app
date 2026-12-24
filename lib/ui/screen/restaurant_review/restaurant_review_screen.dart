@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:food_gram_app/core/analytics/analytics_event.dart';
 import 'package:food_gram_app/core/analytics/firebase_analytics_service.dart';
+import 'package:food_gram_app/core/api/restaurant/restaurant_address_lookup.dart';
 import 'package:food_gram_app/core/model/model.dart';
 import 'package:food_gram_app/core/model/posts.dart';
 import 'package:food_gram_app/core/model/result.dart';
@@ -11,6 +12,8 @@ import 'package:food_gram_app/core/supabase/post/post_visibility.dart';
 import 'package:food_gram_app/core/supabase/post/repository/map_post_repository.dart';
 import 'package:food_gram_app/core/supabase/user/providers/friend_user_ids_provider.dart';
 import 'package:food_gram_app/core/theme/style/restaurant_review_style.dart';
+import 'package:food_gram_app/core/utils/helpers/snack_bar_helper.dart';
+import 'package:food_gram_app/core/utils/restaurant/restaurant_address_resolver.dart';
 import 'package:food_gram_app/core/utils/restaurant/restaurant_display_name.dart';
 import 'package:food_gram_app/gen/strings.g.dart';
 import 'package:food_gram_app/router/router.dart';
@@ -19,10 +22,12 @@ import 'package:food_gram_app/ui/component/app_translatable_text.dart';
 import 'package:food_gram_app/ui/component/common/app_async_value_group.dart';
 import 'package:food_gram_app/ui/component/common/app_empty.dart';
 import 'package:food_gram_app/ui/component/loading/app_skeleton.dart';
+import 'package:food_gram_app/ui/component/modal_sheet/app_map_select_modal_sheet.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:map_launcher/map_launcher.dart';
 import 'package:photo_viewer/photo_viewer.dart';
 
 class RestaurantReviewScreen extends HookConsumerWidget {
@@ -50,6 +55,17 @@ class RestaurantReviewScreen extends HookConsumerWidget {
         lng: posts.lng,
       ),
     );
+    final address =
+        ref
+            .watch(
+              restaurantAddressLookupProvider(
+                name: posts.restaurant,
+                lat: posts.lat,
+                lng: posts.lng,
+              ),
+            )
+            .value ??
+        '';
     final t = Translations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final deviceWidth = MediaQuery.of(context).size.width;
@@ -113,16 +129,26 @@ class RestaurantReviewScreen extends HookConsumerWidget {
                   ),
                 );
               }
-              final sorted = [...data]..sort(
+              final sorted = [...data]
+                ..sort(
                   (a, b) => b.posts.createdAt.compareTo(a.posts.createdAt),
                 );
+              final averageStar = averageRestaurantStar(
+                sorted.map((model) => model.posts.star),
+              );
+              final ratedCount = sorted
+                  .where((model) => model.posts.star > 0)
+                  .length;
+              final reviewCount = sorted.length;
               void openPostDetail(Model model) {
-                ref.read(firebaseAnalyticsServiceProvider).logEventUnawaited(
-                  name: AnalyticsEvent.restaurantReviewPostOpen,
-                  parameters: {
-                    AnalyticsParam.postId: model.posts.id,
-                  },
-                );
+                ref
+                    .read(firebaseAnalyticsServiceProvider)
+                    .logEventUnawaited(
+                      name: AnalyticsEvent.restaurantReviewPostOpen,
+                      parameters: {
+                        AnalyticsParam.postId: model.posts.id,
+                      },
+                    );
                 context.pushNamed(
                   RouterPath.searchDetailPost,
                   extra: model,
@@ -142,29 +168,51 @@ class RestaurantReviewScreen extends HookConsumerWidget {
                     );
                   }
                   if (index == 1) {
-                    return Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 14),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 4,
-                            height: 20,
-                            decoration: BoxDecoration(
-                              color: colorScheme.primary,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _RestaurantInfoHeader(
+                          averageStar: averageStar,
+                          ratedCount: ratedCount,
+                          address: address,
+                          restaurantName: posts.restaurant,
+                          lat: posts.lat,
+                          lng: posts.lng,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 20, 16, 14),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 4,
+                                height: 20,
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primary,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                              const Gap(8),
+                              Text(
+                                t.restaurantReview.reviewList,
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                              const Gap(8),
+                              Text(
+                                t.restaurantReview.reviewCount(n: reviewCount),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
                           ),
-                          const Gap(8),
-                          Text(
-                            t.restaurantReview.reviewList,
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     );
                   }
                   final model = sorted[index - 2];
@@ -207,6 +255,175 @@ class RestaurantReviewScreen extends HookConsumerWidget {
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RestaurantInfoHeader extends StatelessWidget {
+  const _RestaurantInfoHeader({
+    required this.averageStar,
+    required this.ratedCount,
+    required this.address,
+    required this.restaurantName,
+    required this.lat,
+    required this.lng,
+  });
+
+  final double? averageStar;
+  final int ratedCount;
+  final String address;
+  final String restaurantName;
+  final double lat;
+  final double lng;
+
+  bool get _canOpenMap => lat != 0 || lng != 0;
+
+  Future<void> _openMapApp({
+    required BuildContext context,
+    required MapType mapType,
+  }) async {
+    final t = Translations.of(context);
+    final isAvailable = await MapLauncher.isMapAvailable(mapType);
+    if (isAvailable != true) {
+      if (context.mounted) {
+        SnackBarHelper().openSimpleSnackBar(context, t.noMapAppAvailable);
+      }
+      return;
+    }
+    await MapLauncher.showMarker(
+      mapType: mapType,
+      coords: Coords(lat, lng),
+      title: restaurantName,
+    );
+  }
+
+  void _openMapSelectModal(BuildContext context) {
+    if (!_canOpenMap) {
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) {
+        return AppMapSelectModalSheet(
+          onMapSelected: (mapType) {
+            _openMapApp(context: context, mapType: mapType);
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Translations.of(context);
+    final trimmedAddress = address.trim();
+    final locationLabel = trimmedAddress.isNotEmpty
+        ? trimmedAddress
+        : t.restaurantReview.viewOnMap;
+    if (averageStar == null && trimmedAddress.isEmpty && !_canOpenMap) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final infoColor = isDark ? colorScheme.onSurface : Colors.black;
+
+    final star = averageStar;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (star != null)
+            Row(
+              children: [
+                _StarRow(
+                  star: star,
+                  isDark: isDark,
+                ),
+                const Gap(8),
+                Text(
+                  star.toStringAsFixed(1),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: infoColor,
+                  ),
+                ),
+                const Gap(6),
+                Text(
+                  t.restaurantReview.ratingCount(n: ratedCount),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: infoColor,
+                  ),
+                ),
+              ],
+            ),
+          if (trimmedAddress.isNotEmpty || _canOpenMap) ...[
+            if (star != null) const Gap(16),
+            Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: colorScheme.primary,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const Gap(8),
+                Text(
+                  t.restaurantReview.location,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+            const Gap(10),
+            GestureDetector(
+              onTap: _canOpenMap ? () => _openMapSelectModal(context) : null,
+              behavior: HitTestBehavior.opaque,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.location_on_outlined,
+                    size: 18,
+                    color: infoColor,
+                  ),
+                  const Gap(4),
+                  Expanded(
+                    child: Text(
+                      locationLabel,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: infoColor,
+                      ),
+                    ),
+                  ),
+                  if (_canOpenMap) ...[
+                    const Gap(4),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: infoColor,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -279,11 +496,13 @@ class _RestaurantSpeechBubbleItem extends StatelessWidget {
     final user = model.users;
 
     final bubbleBg = isDark ? const Color(0xFF1E1E1E) : Colors.white;
-    final bubbleBorder =
-        isDark ? colorScheme.outlineVariant : const Color(0xFFE0DDD6);
+    final bubbleBorder = isDark
+        ? colorScheme.outlineVariant
+        : const Color(0xFFE0DDD6);
     final mutedColor = isDark ? Colors.white60 : const Color(0xFF8C867E);
-    final linkColor =
-        isDark ? const Color(0xFF64B5F6) : const Color(0xFF1565C0);
+    final linkColor = isDark
+        ? const Color(0xFF64B5F6)
+        : const Color(0xFF1565C0);
 
     final price = post.formattedPriceDisplay;
     final titleText = post.localizedDisplayTitle(t);
@@ -339,8 +558,9 @@ class _RestaurantSpeechBubbleItem extends StatelessWidget {
                   children: [
                     CustomPaint(
                       painter: _DottedUnderlinePainter(
-                        color:
-                            isDark ? Colors.white38 : const Color(0xFF9E9990),
+                        color: isDark
+                            ? Colors.white38
+                            : const Color(0xFF9E9990),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 3),

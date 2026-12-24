@@ -380,6 +380,16 @@
     "viewDetails": "詳細を見る",
     "otherPosts": "他の投稿も見てみる",
     "reviewList": "口コミ",
+    "reviewCount": {
+      "one": "$n件",
+      "other": "$n件"
+    },
+    "ratingCount": {
+      "one": "$n件の評価",
+      "other": "$n件の評価"
+    },
+    "location": "場所",
+    "viewOnMap": "地図で見る",
     "error": "エラーが発生しました"
   },
   "tab": {

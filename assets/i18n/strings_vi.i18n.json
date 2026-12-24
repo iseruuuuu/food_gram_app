@@ -380,6 +380,16 @@
     "viewDetails": "Xem chi tiết",
     "otherPosts": "Bài đăng khác",
     "reviewList": "Đánh giá",
+    "reviewCount": {
+      "one": "$n bài",
+      "other": "$n bài"
+    },
+    "ratingCount": {
+      "one": "$n đánh giá",
+      "other": "$n đánh giá"
+    },
+    "location": "Địa điểm",
+    "viewOnMap": "Xem trên bản đồ",
     "error": "Đã xảy ra lỗi"
   },
   "tab": {

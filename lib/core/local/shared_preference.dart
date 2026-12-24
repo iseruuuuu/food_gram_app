@@ -33,6 +33,7 @@ enum PreferenceKey {
   homeWidgetPromoCyclePostCount,
   homeWidgetPromoSuppressUntil,
   restaurantSearchHistory,
+  restaurantAddressCache,
   postRankHistory,
   likeNotificationsSeenAt,
 }
@@ -264,4 +265,10 @@ class Preference {
     PreferenceKey.restaurantSearchHistory,
     RestaurantSearchHistoryStore(items).toJsonString(),
   );
+
+  Future<String> getRestaurantAddressCache() =>
+      getString(PreferenceKey.restaurantAddressCache);
+
+  Future<void> saveRestaurantAddressCache(String raw) =>
+      setString(PreferenceKey.restaurantAddressCache, raw);
 }

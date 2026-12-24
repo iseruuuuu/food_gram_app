@@ -380,6 +380,16 @@
     "viewDetails": "Voir les détails",
     "otherPosts": "Autres publications",
     "reviewList": "Avis",
+    "reviewCount": {
+      "one": "$n avis",
+      "other": "$n avis"
+    },
+    "ratingCount": {
+      "one": "$n note",
+      "other": "$n notes"
+    },
+    "location": "Lieu",
+    "viewOnMap": "Voir sur la carte",
     "error": "Une erreur s'est produite"
   },
   "tab": {
